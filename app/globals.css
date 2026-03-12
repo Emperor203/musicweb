@@ -1,26 +1,79 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #101014;
+  --ink-muted: #4a4b57;
+  --paper: #f7f1ea;
+  --paper-strong: #fff9f3;
+  --accent: #ff5a36;
+  --accent-dark: #c63a1f;
+  --highlight: #ffd7a0;
+  --border: rgba(16, 16, 20, 0.12);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-body);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  background:
+    radial-gradient(circle at 15% 20%, #ffe7cc 0%, transparent 55%),
+    radial-gradient(circle at 85% 10%, #ffd0c6 0%, transparent 50%),
+    radial-gradient(circle at 90% 90%, #f6dfff 0%, transparent 55%),
+    linear-gradient(160deg, #fff4ea 0%, #f6efe7 45%, #f1f2f7 100%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.font-display {
+  font-family: var(--font-display), "Times New Roman", serif;
+}
+
+.card-glow {
+  box-shadow:
+    0 18px 40px rgba(21, 20, 33, 0.12),
+    0 2px 8px rgba(21, 20, 33, 0.08);
+}
+
+.fade-up {
+  animation: fadeUp 0.8s ease forwards;
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.fade-in {
+  animation: fadeIn 0.6s ease forwards;
+  opacity: 0;
+}
+
+.delay-1 {
+  animation-delay: 0.12s;
+}
+
+.delay-2 {
+  animation-delay: 0.24s;
+}
+
+.delay-3 {
+  animation-delay: 0.36s;
+}
+
+@keyframes fadeUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+  }
 }
