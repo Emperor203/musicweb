@@ -797,53 +797,56 @@ export default function Home() {
                             : "PAUSED"}
                       </div>
 
-                      {/* Animated Pixel Tonearm */}
-                      <div className="tonearm-assembly" aria-hidden="true">
-                        <div className="tonearm-pivot">
-                          <div className="tonearm-pivot-dot" />
-                        </div>
-                        <div
-                          className={`tonearm-arm ${isPlaying ? "is-engaged" : ""}`}
-                        >
-                          <div className="tonearm-rod" />
-                          <div className="tonearm-headshell" />
-                        </div>
-                      </div>
-
-                      {/* Spinning Vinyl Platter with Moving Album Cover */}
-                      <div
-                        className="vinyl-platter-ring cursor-pointer"
-                        onClick={togglePlayPause}
-                        title={isPlaying ? "Нажми, чтобы поставить на паузу" : "Нажми, чтобы запустить диск"}
-                      >
-                        <div
-                          className={`vinyl-disc ${isPlaying ? "is-spinning" : ""}`}
-                        >
-                          {/* Pixel notch so spin is clearly visible */}
-                          <span className="vinyl-notch" />
-
-                          {/* Spinning Album Cover Art */}
-                          <div className="vinyl-label">
-                            {current.artwork ? (
-                              <img
-                                src={current.artwork}
-                                alt={current.title}
-                                className={`h-full w-full object-cover ${
-                                  pixelCover ? "pixel-art-img" : ""
-                                }`}
-                              />
-                            ) : (
-                              <div className="flex h-full w-full flex-col items-center justify-center bg-[#28221e] text-[#9e9082]">
-                                <PixelDiscIcon className="h-10 w-10" />
-                                <span className="font-pixel mt-1 text-[8px]">
-                                  RESONANCE
-                                </span>
-                              </div>
-                            )}
+                      {/* Vinyl Stage: platter + anchored tonearm so needle always touches the disc */}
+                      <div className="vinyl-stage">
+                        {/* Animated Pixel Tonearm */}
+                        <div className="tonearm-assembly" aria-hidden="true">
+                          <div className="tonearm-pivot">
+                            <div className="tonearm-pivot-dot" />
                           </div>
+                          <div
+                            className={`tonearm-arm ${isPlaying ? "is-engaged" : ""}`}
+                          >
+                            <div className="tonearm-rod" />
+                            <div className="tonearm-headshell" />
+                          </div>
+                        </div>
 
-                          {/* Center Spindle */}
-                          <div className="vinyl-spindle" />
+                        {/* Spinning Vinyl Platter with Moving Album Cover */}
+                        <div
+                          className="vinyl-platter-ring cursor-pointer"
+                          onClick={togglePlayPause}
+                          title={isPlaying ? "Нажми, чтобы поставить на паузу" : "Нажми, чтобы запустить диск"}
+                        >
+                          <div
+                            className={`vinyl-disc ${isPlaying ? "is-spinning" : ""}`}
+                          >
+                            {/* Pixel notch so spin is clearly visible */}
+                            <span className="vinyl-notch" />
+
+                            {/* Spinning Album Cover Art */}
+                            <div className="vinyl-label">
+                              {current.artwork ? (
+                                <img
+                                  src={current.artwork}
+                                  alt={current.title}
+                                  className={`h-full w-full object-cover ${
+                                    pixelCover ? "pixel-art-img" : ""
+                                  }`}
+                                />
+                              ) : (
+                                <div className="flex h-full w-full flex-col items-center justify-center bg-[#28221e] text-[#9e9082]">
+                                  <PixelDiscIcon className="h-10 w-10" />
+                                  <span className="font-pixel mt-1 text-[8px]">
+                                    RESONANCE
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Center Spindle */}
+                            <div className="vinyl-spindle" />
+                          </div>
                         </div>
                       </div>
 

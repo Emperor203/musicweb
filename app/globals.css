@@ -287,13 +287,20 @@ body {
   pointer-events: none;
 }
 
-/* Tonearm pivots smoothly onto the vinyl when playing */
+/* Tonearm anchored directly to the vinyl stage so it ALWAYS lands on the vinyl grooves */
+.vinyl-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .tonearm-assembly {
   position: absolute;
-  top: 10px;
-  right: 12px;
+  top: -6px;
+  right: -38px;
   width: 64px;
-  height: 132px;
+  height: 150px;
   pointer-events: none;
   z-index: 10;
 }
@@ -324,19 +331,19 @@ body {
   top: 15px;
   right: 15px;
   width: 8px;
-  height: 104px;
+  height: 122px;
   transform-origin: top center;
-  transform: rotate(-18deg);
+  transform: rotate(-4deg);
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tonearm-arm.is-engaged {
-  transform: rotate(18deg);
+  transform: rotate(28deg);
 }
 
 .tonearm-rod {
   width: 5px;
-  height: 84px;
+  height: 102px;
   margin: 0 auto;
   background: linear-gradient(90deg, #b8ab9e 0%, #e8ddd0 50%, #7f7267 100%);
   border: 1px solid #0a0807;
@@ -345,7 +352,7 @@ body {
 
 .tonearm-headshell {
   width: 14px;
-  height: 20px;
+  height: 22px;
   margin: -2px auto 0;
   background: var(--accent);
   border: 2px solid #0a0807;
