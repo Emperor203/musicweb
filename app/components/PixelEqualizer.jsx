@@ -56,8 +56,15 @@ export default function PixelEqualizer({ audioRef, isPlaying }) {
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      // Dark inset LCD backing
-      ctx.fillStyle = "#120e0c";
+      const styles = getComputedStyle(document.documentElement);
+      const bgInset = styles.getPropertyValue("--bg-inset").trim() || "#120e0c";
+      const accent = styles.getPropertyValue("--accent").trim() || "#e0963e";
+      const accentHi = styles.getPropertyValue("--accent-hi").trim() || "#f0ae58";
+      const ink = styles.getPropertyValue("--ink").trim() || "#f1e7da";
+      const unlit = styles.getPropertyValue("--bg-panel").trim() || "#26201c";
+
+      // Theme-aware inset LCD backing
+      ctx.fillStyle = bgInset;
       ctx.fillRect(0, 0, w, h);
 
       let hasLiveSignal = false;
@@ -111,18 +118,18 @@ export default function PixelEqualizer({ audioRef, isPlaying }) {
           const isPeak = isPlaying && s === peakSeg - 1 && peakSeg > 0;
 
           if (isLit) {
-            // Strictly non-rainbow monochrome warm amber / cream palette
+            // Theme-matched monochrome / accent LED bars
             if (s >= SEGMENTS - 1) {
-              ctx.fillStyle = "#f1e7da";
+              ctx.fillStyle = ink;
             } else if (s >= SEGMENTS - 3) {
-              ctx.fillStyle = "#f0ae58";
+              ctx.fillStyle = accentHi;
             } else {
-              ctx.fillStyle = "#c97d28";
+              ctx.fillStyle = accent;
             }
           } else if (isPeak) {
-            ctx.fillStyle = "#f1e7da";
+            ctx.fillStyle = ink;
           } else {
-            ctx.fillStyle = "#26201c";
+            ctx.fillStyle = unlit;
           }
 
           ctx.fillRect(x, y, barW, segH);

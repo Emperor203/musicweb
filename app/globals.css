@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-:root {
+:root,
+[data-theme="charcoal"] {
   --bg-void: #171311;
   --bg-charcoal: #241e1b;
   --bg-panel: #2f2824;
@@ -15,8 +16,76 @@
   --accent: #e0963e;
   --accent-hi: #f0ae58;
   --accent-dim: #9e621c;
+  --accent-ink: #16110e;
   --led-live: #76ab69;
   --led-fav: #cf5b49;
+  --grid-line: rgba(241, 231, 218, 0.025);
+}
+
+/* Старые цвета оригинального Resonance (тёплая бумага + коралловый акцент) */
+[data-theme="classic"] {
+  --bg-void: #f4ece2;
+  --bg-charcoal: #fff9f2;
+  --bg-panel: #fbf3ea;
+  --bg-panel-hi: #f0e4d6;
+  --bg-inset: #ede0d1;
+  --border-dark: #2a2420;
+  --border-mid: #c8b6a3;
+  --border-light: #9e8a77;
+  --ink: #16161a;
+  --ink-dim: #4a4b57;
+  --ink-muted: #727380;
+  --accent: #ff5a36;
+  --accent-hi: #ff7354;
+  --accent-dim: #c63a1f;
+  --accent-ink: #ffffff;
+  --led-live: #2e8b57;
+  --led-fav: #e63946;
+  --grid-line: rgba(22, 22, 26, 0.045);
+}
+
+/* Ретро GameBoy / фосфорный зелёный */
+[data-theme="gameboy"] {
+  --bg-void: #101912;
+  --bg-charcoal: #18261b;
+  --bg-panel: #1f3023;
+  --bg-panel-hi: #293e2e;
+  --bg-inset: #0b120d;
+  --border-dark: #060a07;
+  --border-mid: #3a5740;
+  --border-light: #598261;
+  --ink: #d8f0cc;
+  --ink-dim: #9bc48c;
+  --ink-muted: #688c5d;
+  --accent: #8bd450;
+  --accent-hi: #a6e670;
+  --accent-dim: #4f8527;
+  --accent-ink: #0c140d;
+  --led-live: #8bd450;
+  --led-fav: #d96b59;
+  --grid-line: rgba(139, 212, 80, 0.035);
+}
+
+/* Глубокая полночь (холодный синий терминал) */
+[data-theme="midnight"] {
+  --bg-void: #0e131f;
+  --bg-charcoal: #161e30;
+  --bg-panel: #1d273d;
+  --bg-panel-hi: #263350;
+  --bg-inset: #0a0e17;
+  --border-dark: #05070c;
+  --border-mid: #354669;
+  --border-light: #526a99;
+  --ink: #e4ecf8;
+  --ink-dim: #9db0d1;
+  --ink-muted: #6a7ea3;
+  --accent: #5ea3ff;
+  --accent-hi: #82b8ff;
+  --accent-dim: #2e67b8;
+  --accent-ink: #09101c;
+  --led-live: #58c28c;
+  --led-fav: #e06377;
+  --grid-line: rgba(94, 163, 255, 0.035);
 }
 
 @theme inline {
@@ -37,8 +106,8 @@ body {
   color: var(--ink);
   font-family: var(--font-mono), monospace;
   background-image:
-    linear-gradient(rgba(241, 231, 218, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(241, 231, 218, 0.025) 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 16px 16px;
   background-position: -1px -1px;
   image-rendering: pixelated;
@@ -79,7 +148,7 @@ body {
 
 .pixel-card:hover {
   border-color: var(--border-light);
-  background: #2b2420;
+  background: var(--bg-panel-hi);
   transform: translate(-1px, -1px);
   box-shadow:
     inset 2px 2px 0 rgba(255, 240, 224, 0.08),
@@ -87,7 +156,7 @@ body {
 }
 
 .pixel-card-active {
-  background: #332922;
+  background: var(--bg-panel-hi);
   border-color: var(--accent);
   box-shadow:
     inset 2px 2px 0 rgba(224, 150, 62, 0.16),
@@ -121,7 +190,7 @@ body {
 }
 
 .pixel-btn:hover:not(:disabled) {
-  background: #473c36;
+  background: var(--bg-panel);
   border-color: var(--ink-dim);
 }
 
@@ -139,8 +208,8 @@ body {
 
 .pixel-btn-accent {
   background: var(--accent);
-  color: #16110e;
-  border: 2px solid #f7c784;
+  color: var(--accent-ink);
+  border: 2px solid var(--accent-hi);
   box-shadow:
     inset 2px 2px 0 rgba(255, 248, 232, 0.35),
     inset -2px -2px 0 var(--accent-dim),
@@ -149,15 +218,15 @@ body {
 
 .pixel-btn-accent:hover:not(:disabled) {
   background: var(--accent-hi);
-  border-color: #ffe2b5;
+  border-color: var(--ink);
 }
 
 .pixel-btn-active {
-  background: #3d2e1e;
-  color: var(--accent-hi);
+  background: var(--bg-inset);
+  color: var(--accent);
   border-color: var(--accent);
   box-shadow:
-    inset 2px 2px 0 rgba(224, 150, 62, 0.2),
+    inset 2px 2px 0 rgba(0, 0, 0, 0.35),
     2px 2px 0 var(--border-dark);
 }
 

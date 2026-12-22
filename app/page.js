@@ -19,13 +19,18 @@ import {
 
 const FAVORITES_KEY = "music-web:pixel-favorites:v2";
 const LEGACY_FAVORITES_KEY = "music-web:favorites";
+const THEME_KEY = "music-web:pixel-theme";
+
+const THEMES = [
+  { id: "charcoal", label: "УГОЛЬ", swatch: "#e0963e", bg: "#2f2824" },
+  { id: "classic", label: "СТАРАЯ", swatch: "#ff5a36", bg: "#f4ece2" },
+  { id: "gameboy", label: "8-BIT", swatch: "#8bd450", bg: "#1f3023" },
+  { id: "midnight", label: "НОЧЬ", swatch: "#5ea3ff", bg: "#1d273d" },
+];
 
 const SOURCES = [
-  { id: "all", label: "ВСЕ API", hint: "Audius + Deezer + iTunes" },
-  { id: "audius", label: "AUDIUS FULL", hint: "Полные треки" },
-  { id: "deezer", label: "DEEZER", hint: "Мировые хиты" },
-  { id: "itunes", label: "ITUNES", hint: "Каталог Apple" },
-  { id: "radio", label: "LIVE РАДИО", hint: "24/7 потоки" },
+  { id: "audius", label: "ПОЛНЫЕ ТРЕКИ", hint: "Audius — полные песни целиком" },
+  { id: "radio", label: "LIVE РАДИО", hint: "24/7 онлайн-потоки" },
 ];
 
 const MOOD_CHIPS = [
@@ -76,7 +81,8 @@ function normalizeLegacyFavorite(track) {
 
 export default function Home() {
   const [query, setQuery] = useState("lofi");
-  const [source, setSource] = useState("all");
+  const [source, setSource] = useState("audius");
+  const [theme, setTheme] = useState("charcoal");
   const [viewMode, setViewMode] = useState("discover"); // discover | favorites
   const [deckTab, setDeckTab] = useState("disc"); // disc | lyrics
   const [pixelCover, setPixelCover] = useState(true);
@@ -183,11 +189,36 @@ export default function Home() {
     [query, source]
   );
 
-  // Initial load: Top trending mix from Audius + Deezer + iTunes
+  // Load saved theme
+  useEffect(() => {
+    try {
+      const savedTheme = window.localStorage.getItem(THEME_KEY);
+      if (savedTheme && THEMES.some((t) => t.id === savedTheme)) {
+        setTheme(savedTheme);
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      } else {
+        document.documentElement.setAttribute("data-theme", "charcoal");
+      }
+    } catch {
+      document.documentElement.setAttribute("data-theme", "charcoal");
+    }
+  }, []);
+
+  function handleThemeChange(nextTheme) {
+    setTheme(nextTheme);
+    document.documentElement.setAttribute("data-theme", nextTheme);
+    try {
+      window.localStorage.setItem(THEME_KEY, nextTheme);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  // Initial load: Top trending full tracks from Audius
   useEffect(() => {
     fetchTracks({
       nextQuery: "",
-      nextSource: "all",
+      nextSource: "audius",
       mode: "trending",
       autoSelectFirst: true,
     });
@@ -457,42 +488,48 @@ export default function Home() {
             <div className="flex min-w-0 items-center gap-3.5">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-pixel text-[9px] text-[#e0963e] sm:text-[10px]">
+                  <span className="font-pixel text-[9px] text-[var(--accent)] sm:text-[10px]">
                     RESONANCE // 8-BIT DECK
                   </span>
-                  <span className="inline-flex items-center gap-1.5 border border-[#4a403a] bg-[#171311] px-2 py-0.5 text-[9px] font-bold uppercase text-[#b5a798]">
+                  <span className="inline-flex items-center gap-1.5 border border-[var(--border-mid)] bg-[var(--bg-inset)] px-2 py-0.5 text-[9px] font-bold uppercase text-[var(--ink-dim)]">
                     <span
                       className={`inline-block h-2 w-2 ${
-                        isPlaying ? "bg-[#76ab69] pixel-blink" : "bg-[#6e6057]"
+                        isPlaying ? "bg-[var(--led-live)] pixel-blink" : "bg-[var(--border-light)]"
                       }`}
                     />
                     {isPlaying ? "ON AIR" : "STANDBY"}
                   </span>
                 </div>
-                <h1 className="font-pixel-display truncate text-xl font-bold leading-tight text-[#f1e7da] sm:text-2xl">
-                  Пиксельный Hi-Fi плеер с винилом и 5 API
+                <h1 className="font-pixel-display truncate text-xl font-bold leading-tight text-[var(--ink)] sm:text-2xl">
+                  Пиксельный Hi-Fi плеер • Полные треки
                 </h1>
               </div>
             </div>
 
-            {/* Active API status strip (strictly monochrome charcoal + amber) */}
+            {/* Theme switcher (including original classic colors!) */}
             <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-              {[
-                { name: "AUDIUS", desc: "FULL" },
-                { name: "DEEZER", desc: "CHARTS" },
-                { name: "ITUNES", desc: "AAC" },
-                { name: "RADIO", desc: "24/7" },
-                { name: "LRCLIB", desc: "LYRICS" },
-              ].map((api) => (
-                <div
-                  key={api.name}
-                  className="pixel-inset flex items-center gap-1.5 px-2 py-1"
-                >
-                  <span className="inline-block h-1.5 w-1.5 bg-[#e0963e]" />
-                  <span className="font-bold text-[#f1e7da]">{api.name}</span>
-                  <span className="text-[#8f8275]">{api.desc}</span>
-                </div>
-              ))}
+              <span className="mr-1 font-pixel text-[8px] text-[var(--ink-muted)]">
+                ТЕМА:
+              </span>
+              {THEMES.map((item) => {
+                const active = theme === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleThemeChange(item.id)}
+                    className={`pixel-btn px-2.5 py-1.5 text-[10px] font-bold ${
+                      active ? "pixel-btn-active" : ""
+                    }`}
+                  >
+                    <span
+                      className="inline-block h-2.5 w-2.5 border border-[var(--border-dark)]"
+                      style={{ backgroundColor: item.swatch }}
+                    />
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </header>
@@ -509,9 +546,9 @@ export default function Home() {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Трек, артист, жанр или радио..."
-                    className="pixel-inset h-12 w-full px-4 pr-10 text-sm text-[#f1e7da] placeholder:text-[#7f7267] outline-none focus:border-[#e0963e]"
+                    className="pixel-inset h-12 w-full px-4 pr-10 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] outline-none focus:border-[var(--accent)]"
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#9e9082]">
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]">
                     <PixelSearchIcon className="h-4 w-4" />
                   </span>
                 </div>
@@ -543,7 +580,7 @@ export default function Home() {
                     key={chip.label}
                     type="button"
                     onClick={() => handleMoodClick(chip)}
-                    className="pixel-btn px-2.5 py-1 text-[11px] font-bold text-[#d9cbb8]"
+                    className="pixel-btn px-2.5 py-1 text-[11px] font-bold text-[var(--ink-dim)]"
                   >
                     #{chip.label}
                   </button>
@@ -552,7 +589,7 @@ export default function Home() {
             </form>
 
             {/* API Source Tabs + Favorites */}
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#3d342e] pt-4">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--border-mid)] pt-4">
               <div className="flex flex-wrap gap-2">
                 {SOURCES.map((item) => {
                   const active = viewMode === "discover" && source === item.id;
@@ -586,18 +623,18 @@ export default function Home() {
                 </button>
               </div>
 
-              <div className="text-xs text-[#9e9082]">
+              <div className="text-xs text-[var(--ink-muted)]">
                 {status === "loading" && (
-                  <span className="font-pixel text-[10px] text-[#e0963e] pixel-blink">
+                  <span className="font-pixel text-[10px] text-[var(--accent)] pixel-blink">
                     ЗАГРУЗКА...
                   </span>
                 )}
                 {status === "error" && (
-                  <span className="text-[#cf5b49]">{error}</span>
+                  <span className="text-[var(--led-fav)]">{error}</span>
                 )}
                 {status === "success" && viewMode === "discover" && (
                   <span>
-                    НАЙДЕНО: <strong className="text-[#f1e7da]">{results.length}</strong>
+                    НАЙДЕНО: <strong className="text-[var(--ink)]">{results.length}</strong>
                     {totalApiCount > results.length ? ` / ${totalApiCount}` : ""}
                   </span>
                 )}
@@ -672,30 +709,28 @@ export default function Home() {
 
                       {/* Track Meta */}
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-pixel-display text-base font-bold text-[#f1e7da] sm:text-lg">
+                        <p className="truncate font-pixel-display text-base font-bold text-[var(--ink)] sm:text-lg">
                           {track.title}
                         </p>
-                        <p className="truncate text-xs text-[#b5a798] sm:text-sm">
+                        <p className="truncate text-xs text-[var(--ink-dim)] sm:text-sm">
                           {track.artist}
                         </p>
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase">
                           <span
                             className={`border px-1.5 py-0.5 ${
                               track.isLive
-                                ? "border-[#76ab69] bg-[#1e291c] text-[#9ed490]"
-                                : track.isFullTrack
-                                  ? "border-[#e0963e] bg-[#2e2115] text-[#f0ae58]"
-                                  : "border-[#5a4e46] bg-[#1b1613] text-[#b5a798]"
+                                ? "border-[var(--led-live)] bg-[var(--bg-inset)] text-[var(--led-live)]"
+                                : "border-[var(--accent)] bg-[var(--bg-inset)] text-[var(--accent)]"
                             }`}
                           >
                             {track.sourceLabel}
                           </span>
                           {track.genre && (
-                            <span className="border border-[#3d342e] bg-[#171311] px-1.5 py-0.5 text-[#8f8275]">
+                            <span className="border border-[var(--border-mid)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[var(--ink-muted)]">
                               {track.genre}
                             </span>
                           )}
-                          <span className="text-[#9e9082]">
+                          <span className="text-[var(--ink-muted)]">
                             {track.isLive ? "LIVE" : formatTime(track.duration)}
                           </span>
                         </div>
@@ -918,10 +953,10 @@ export default function Home() {
                   {/* NOW PLAYING TRACK READOUT */}
                   <div className="pixel-inset flex items-start justify-between gap-3 px-3.5 py-3">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-pixel-display text-xl font-bold text-[#f1e7da]">
+                      <p className="truncate font-pixel-display text-xl font-bold text-[var(--ink)]">
                         {current.title}
                       </p>
-                      <p className="truncate text-xs text-[#b5a798]">
+                      <p className="truncate text-xs text-[var(--ink-dim)]">
                         {current.artist}
                         {current.album ? ` — ${current.album}` : ""}
                       </p>
@@ -931,8 +966,8 @@ export default function Home() {
                       onClick={() => toggleFavorite(current)}
                       className={`pixel-btn h-10 w-10 shrink-0 ${
                         favoriteIds.has(current.id)
-                          ? "border-[#cf5b49] text-[#cf5b49]"
-                          : "text-[#9e9082]"
+                          ? "border-[var(--led-fav)] text-[var(--led-fav)]"
+                          : "text-[var(--ink-muted)]"
                       }`}
                       aria-label="Добавить в избранное"
                     >
@@ -962,7 +997,7 @@ export default function Home() {
                       className="pixel-range w-full disabled:opacity-50"
                       aria-label="Перемотка трека"
                     />
-                    <div className="flex items-center justify-between font-pixel text-[10px] text-[#b5a798]">
+                    <div className="flex items-center justify-between font-pixel text-[10px] text-[var(--ink-dim)]">
                       <span>{current.isLive ? "LIVE" : formatTime(currentTime)}</span>
                       <span>
                         {current.isLive
@@ -1039,7 +1074,7 @@ export default function Home() {
                   </div>
 
                   {/* VOLUME CONTROL */}
-                  <div className="flex items-center gap-3 border-t-2 border-[#3d342e] pt-3">
+                  <div className="flex items-center gap-3 border-t-2 border-[var(--border-mid)] pt-3">
                     <button
                       type="button"
                       onClick={() => setMuted((v) => !v)}
@@ -1064,12 +1099,12 @@ export default function Home() {
                       className="pixel-range flex-1"
                       aria-label="Громкость"
                     />
-                    <span className="w-10 text-right font-mono text-xs text-[#b5a798]">
+                    <span className="w-10 text-right font-mono text-xs text-[var(--ink-dim)]">
                       {Math.round((muted ? 0 : volume) * 100)}%
                     </span>
                   </div>
 
-                  <p className="text-center text-[10px] text-[#7f7267]">
+                  <p className="text-center text-[10px] text-[var(--ink-muted)]">
                     SPACE: пауза • ←/→: ±5с • N/P: трек • M: звук
                   </p>
 
@@ -1120,10 +1155,10 @@ export default function Home() {
             {/* FAVORITES CRATE */}
             <div className="pixel-panel p-4 sm:p-5">
               <div className="flex items-center justify-between">
-                <span className="font-pixel text-[10px] text-[#e0963e]">
+                <span className="font-pixel text-[10px] text-[var(--accent)]">
                   КАССЕТЫ // ИЗБРАННОЕ
                 </span>
-                <span className="text-xs text-[#8f8275]">{favorites.length} шт.</span>
+                <span className="text-xs text-[var(--ink-muted)]">{favorites.length} шт.</span>
               </div>
               <div className="mt-3 grid gap-2">
                 {favorites.slice(0, 4).map((track) => (
@@ -1136,20 +1171,20 @@ export default function Home() {
                     }`}
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-pixel-display text-sm font-bold text-[#f1e7da]">
+                      <p className="truncate font-pixel-display text-sm font-bold text-[var(--ink)]">
                         {track.title}
                       </p>
-                      <p className="truncate text-[11px] text-[#8f8275]">
+                      <p className="truncate text-[11px] text-[var(--ink-muted)]">
                         {track.artist} • {track.sourceLabel}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-xs text-[#b5a798]">
+                    <span className="shrink-0 font-mono text-xs text-[var(--ink-dim)]">
                       {track.isLive ? "LIVE" : formatTime(track.duration)}
                     </span>
                   </button>
                 ))}
                 {favorites.length === 0 && (
-                  <p className="pixel-inset px-3 py-4 text-center text-xs text-[#8f8275]">
+                  <p className="pixel-inset px-3 py-4 text-center text-xs text-[var(--ink-muted)]">
                     Нажми на сердце у понравившегося трека — он сохранится здесь.
                   </p>
                 )}
