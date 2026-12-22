@@ -380,10 +380,22 @@ export default function Home() {
           const d = p.getDuration();
           if (Number.isFinite(t)) setCurrentTime(t);
           if (Number.isFinite(d) && d > 0) setDuration(d);
+          if (typeof p.getPlayerState === "function") {
+            const st = p.getPlayerState();
+            if (st === 1) {
+              setIsPlaying(true);
+              setIsBuffering(false);
+            } else if (st === 2 || st === 0 || st === -1 || st === 5) {
+              setIsPlaying(false);
+              setIsBuffering(false);
+            } else if (st === 3) {
+              setIsBuffering(true);
+            }
+          }
         } catch {
           // Ignore
         }
-      }, 400);
+      }, 300);
     }
 
     function initOrLoad() {
@@ -405,12 +417,14 @@ export default function Home() {
 
       if (!ytContainerRef.current) return;
       ytPlayerRef.current = new window.YT.Player(ytContainerRef.current, {
-        height: "1",
-        width: "1",
+        height: "200",
+        width: "200",
         videoId,
         playerVars: {
           autoplay: autoPlayNow ? 1 : 0,
           controls: 0,
+          enablejsapi: 1,
+          origin: window.location.origin,
           modestbranding: 1,
           rel: 0,
         },
@@ -563,11 +577,14 @@ export default function Home() {
     if (current.source === "youtube") {
       const p = ytPlayerRef.current;
       if (!p) return;
-      if (isPlaying) {
+      const ytState = typeof p.getPlayerState === "function" ? p.getPlayerState() : -1;
+      if (ytState === 1 || isPlaying) {
         p.pauseVideo?.();
+        setIsPlaying(false);
       } else {
         setAudioError("");
         p.playVideo?.();
+        setIsPlaying(true);
       }
       return;
     }
@@ -1407,7 +1424,7 @@ export default function Home() {
                   </p>
 
                   {/* HIDDEN YOUTUBE IFRAME MOUNT */}
-                  <div className="pointer-events-none fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0">
+                  <div className="pointer-events-none fixed -left-[9999px] top-0 h-[200px] w-[200px] overflow-hidden opacity-0">
                     <div ref={ytContainerRef} />
                   </div>
 
