@@ -884,7 +884,7 @@ export default function Home() {
                   <div
                     key={track.id}
                     onClick={() => playTrack(track, displayedTracks)}
-                    className={`pixel-card w-full max-w-full min-w-0 overflow-hidden cursor-pointer p-3 ${
+                    className={`pixel-card w-full max-w-full min-w-0 shrink-0 overflow-hidden cursor-pointer p-3 ${
                       isCurrent ? "pixel-card-active" : ""
                     }`}
                   >
