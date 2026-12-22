@@ -20,6 +20,7 @@ import {
 const FAVORITES_KEY = "music-web:pixel-favorites:v2";
 const LEGACY_FAVORITES_KEY = "music-web:favorites";
 const THEME_KEY = "music-web:pixel-theme";
+const YT_KEY_STORAGE = "music-web:youtube-api-key";
 
 const THEMES = [
   { id: "charcoal", label: "УГОЛЬ", swatch: "#e0963e", bg: "#2f2824" },
@@ -95,6 +96,9 @@ export default function Home() {
   const [query, setQuery] = useState("lofi");
   const [source, setSource] = useState("audius");
   const [theme, setTheme] = useState("charcoal");
+  const [ytApiKey, setYtApiKey] = useState("");
+  const [ytKeyInput, setYtKeyInput] = useState("");
+  const [showYtKeyBox, setShowYtKeyBox] = useState(false);
   const [viewMode, setViewMode] = useState("discover"); // discover | favorites
   const [deckTab, setDeckTab] = useState("disc"); // disc | lyrics
   const [pixelCover, setPixelCover] = useState(true);
@@ -153,7 +157,40 @@ export default function Home() {
     } catch {
       setFavorites([]);
     }
+    try {
+      const savedKey = window.localStorage.getItem(YT_KEY_STORAGE);
+      if (savedKey) {
+        setYtApiKey(savedKey);
+        setYtKeyInput(savedKey);
+      }
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
+
+  function handleSaveYtKey(event) {
+    event.preventDefault();
+    const cleaned = ytKeyInput.trim();
+    setYtApiKey(cleaned);
+    setShowYtKeyBox(false);
+    try {
+      if (cleaned) {
+        window.localStorage.setItem(YT_KEY_STORAGE, cleaned);
+      } else {
+        window.localStorage.removeItem(YT_KEY_STORAGE);
+      }
+    } catch {
+      // Ignore
+    }
+    if (cleaned) {
+      fetchTracks({
+        nextQuery: query,
+        nextSource: "youtube",
+        mode: query.trim() ? "search" : "trending",
+        overrideYtKey: cleaned,
+      });
+    }
+  }
 
   useEffect(() => {
     try {
@@ -164,7 +201,13 @@ export default function Home() {
   }, [favorites]);
 
   const fetchTracks = useCallback(
-    async ({ nextQuery, nextSource, mode = "search", autoSelectFirst = false }) => {
+    async ({
+      nextQuery,
+      nextSource,
+      mode = "search",
+      autoSelectFirst = false,
+      overrideYtKey,
+    }) => {
       const targetSource = nextSource ?? source;
       const targetQuery = (nextQuery ?? query).trim();
 
@@ -184,7 +227,15 @@ export default function Home() {
           params.set("query", targetQuery);
         }
 
-        const res = await fetch(`/api/music/search?${params.toString()}`);
+        const headers = {};
+        const keyToUse = overrideYtKey ?? ytApiKey;
+        if (targetSource === "youtube" && keyToUse) {
+          headers["x-youtube-api-key"] = keyToUse;
+        }
+
+        const res = await fetch(`/api/music/search?${params.toString()}`, {
+          headers,
+        });
         const json = await res.json();
         if (!res.ok) {
           throw new Error(json?.error || "Ошибка поиска API.");
@@ -204,7 +255,7 @@ export default function Home() {
         setError(err?.message || "Не удалось получить треки.");
       }
     },
-    [query, source]
+    [query, source, ytApiKey]
   );
 
   // Load saved theme
@@ -856,6 +907,43 @@ export default function Home() {
                 )}
               </div>
             </div>
+
+            {/* YouTube Manual API Key Bar (stored locally in browser only) */}
+            {viewMode === "discover" && source === "youtube" && (
+              <div className="mt-3">
+                {!ytApiKey || showYtKeyBox ? (
+                  <form
+                    onSubmit={handleSaveYtKey}
+                    className="pixel-inset flex flex-col gap-2 p-3 sm:flex-row sm:items-center"
+                  >
+                    <input
+                      type="password"
+                      value={ytKeyInput}
+                      onChange={(e) => setYtKeyInput(e.target.value)}
+                      placeholder="Вставь свой YouTube API ключ (AIzaSy...)..."
+                      className="h-9 flex-1 border border-[var(--border-mid)] bg-[var(--bg-charcoal)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] outline-none focus:border-[var(--accent)]"
+                    />
+                    <button
+                      type="submit"
+                      className="pixel-btn pixel-btn-accent font-pixel h-9 px-3 text-[9px]"
+                    >
+                      СОХРАНИТЬ КЛЮЧ
+                    </button>
+                  </form>
+                ) : (
+                  <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
+                    <span>YouTube API ключ сохранён локально в твоём браузере.</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowYtKeyBox(true)}
+                      className="pixel-btn px-2 py-1 text-[9px] font-bold"
+                    >
+                      ИЗМЕНИТЬ КЛЮЧ
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Track List */}
             <div className="pixel-scroll mt-4 block max-h-[760px] w-full space-y-2.5 overflow-y-auto overflow-x-hidden pr-3">

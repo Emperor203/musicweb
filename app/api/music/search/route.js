@@ -194,10 +194,10 @@ function normalizeYoutubeTrack(item) {
   };
 }
 
-async function queryYoutube(query, mode, limit) {
-  const apiKey = process.env.YOUTUBE_API_KEY || "";
+async function queryYoutube(query, mode, limit, customApiKey = "") {
+  const apiKey = customApiKey || process.env.YOUTUBE_API_KEY || "";
   if (!apiKey) {
-    throw new Error("YOUTUBE_API_KEY не настроен в переменных окружения.");
+    throw new Error("Вставь свой YouTube API ключ в поле выше (или добавь YOUTUBE_API_KEY на хостинге).");
   }
   const q = mode === "trending" || !query ? "top music hits official audio" : `${query} audio`;
   const url = new URL(YOUTUBE_SEARCH_BASE);
@@ -521,7 +521,8 @@ export async function GET(request) {
 
   try {
     if (source === "youtube") {
-      const tracks = await queryYoutube(query, mode, limit);
+      const customKey = (request.headers.get("x-youtube-api-key") || "").trim();
+      const tracks = await queryYoutube(query, mode, limit, customKey);
       return Response.json(
         { data: tracks, sources: { youtube: tracks.length } },
         { headers: { "Cache-Control": "no-store" } }
