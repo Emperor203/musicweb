@@ -642,7 +642,7 @@ export default function Home() {
             </div>
 
             {/* Track List */}
-            <div className="pixel-scroll mt-4 grid max-h-[760px] gap-2.5 overflow-y-auto pr-1">
+            <div className="pixel-scroll mt-4 flex max-h-[760px] flex-col gap-2.5 overflow-y-auto overflow-x-hidden pr-2">
               {status === "loading" && results.length === 0 && (
                 <div className="pixel-inset p-8 text-center">
                   <p className="font-pixel text-xs text-[#e0963e] pixel-blink">
@@ -668,11 +668,11 @@ export default function Home() {
                   <div
                     key={track.id}
                     onClick={() => playTrack(track, displayedTracks)}
-                    className={`pixel-card cursor-pointer p-3 ${
+                    className={`pixel-card w-full min-w-0 cursor-pointer p-3 ${
                       isCurrent ? "pixel-card-active" : ""
                     }`}
                   >
-                    <div className="flex items-center gap-3 sm:gap-4">
+                    <div className="flex w-full min-w-0 items-center gap-3">
                       {/* Index / Mini Equalizer */}
                       <div className="hidden w-7 shrink-0 text-center font-mono text-xs text-[#7f7267] sm:block">
                         {isThisPlaying ? (
