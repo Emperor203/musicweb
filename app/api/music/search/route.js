@@ -196,22 +196,33 @@ async function queryItunes(query, mode, limit) {
 }
 
 async function queryRadio(query, mode, limit) {
+  const raw = (query || "").trim().toLowerCase();
+  const tagMap = {
+    "русское": "russian",
+    "русское радио": "russian",
+    "lofi fm": "lofi",
+    "phonk fm": "phonk",
+    "8-bit fm": "chiptune",
+    "jazz fm": "jazz",
+    "rock fm": "rock",
+  };
+  const mapped = tagMap[raw] || raw;
   const tag =
-    mode === "trending" || !query
+    mode === "trending" || !mapped
       ? "lofi"
-      : query.trim().toLowerCase().split(/\s+/)[0];
+      : mapped.split(/\s+/)[0];
 
   for (const base of RADIO_BASES) {
     try {
       const searchUrl =
         mode === "trending"
-          ? `${base}/stations/topvote/${limit}`
-          : `${base}/stations/search?name=${encodeURIComponent(query)}&limit=${limit}&hidebroken=true&order=clickcount&reverse=true`;
+          ? `${base}/stations/search?tag=lofi&codec=MP3&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`
+          : `${base}/stations/search?name=${encodeURIComponent(mapped)}&codec=MP3&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`;
       let items = await fetchJsonWithTimeout(searchUrl, {
         headers: { "User-Agent": "ResonancePixelDeck/2.0" },
       });
-      if (!Array.isArray(items) || items.length < 4) {
-        const tagUrl = `${base}/stations/bytag/${encodeURIComponent(tag)}?limit=${limit}&hidebroken=true&order=clickcount&reverse=true`;
+      if (!Array.isArray(items) || items.length < 6) {
+        const tagUrl = `${base}/stations/search?tag=${encodeURIComponent(tag)}&codec=MP3&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`;
         const byTag = await fetchJsonWithTimeout(tagUrl, {
           headers: { "User-Agent": "ResonancePixelDeck/2.0" },
         });
@@ -221,9 +232,9 @@ async function queryRadio(query, mode, limit) {
       return items
         .filter((s) => {
           if (!s?.stationuuid || seen.has(s.stationuuid)) return false;
-          if (s.hls === 1) return false;
-          const codec = (s.codec || "").toUpperCase();
-          if (codec && !["MP3", "AAC", "AAC+", "OGG"].includes(codec)) return false;
+          if (s.hls === 1 || s.lastcheckok === 0) return false;
+          const url = s.url_resolved || "";
+          if (!url.startsWith("http")) return false;
           seen.add(s.stationuuid);
           return true;
         })

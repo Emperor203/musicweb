@@ -44,6 +44,17 @@ const MOOD_CHIPS = [
   { label: "AMBIENT", query: "ambient", mode: "search" },
 ];
 
+const RADIO_CHIPS = [
+  { label: "LO-FI FM", query: "lofi", mode: "search" },
+  { label: "РУССКОЕ", query: "russian", mode: "search" },
+  { label: "PHONK FM", query: "phonk", mode: "search" },
+  { label: "SYNTHWAVE", query: "synthwave", mode: "search" },
+  { label: "8-BIT FM", query: "chiptune", mode: "search" },
+  { label: "HIP-HOP", query: "hiphop", mode: "search" },
+  { label: "JAZZ FM", query: "jazz", mode: "search" },
+  { label: "ROCK FM", query: "rock", mode: "search" },
+];
+
 function formatTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return "--:--";
   const mins = Math.floor(seconds / 60);
@@ -573,9 +584,9 @@ export default function Home() {
                 </button>
               </div>
 
-              {/* Quick Genre / Mood Chips */}
+              {/* Quick Genre / Radio Chips */}
               <div className="flex flex-wrap gap-2">
-                {MOOD_CHIPS.map((chip) => (
+                {(source === "radio" ? RADIO_CHIPS : MOOD_CHIPS).map((chip) => (
                   <button
                     key={chip.label}
                     type="button"
