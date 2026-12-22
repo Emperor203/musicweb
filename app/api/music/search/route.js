@@ -1,0 +1,336 @@
+export const dynamic = "force-dynamic";
+
+const AUDIUS_BASES = [
+  "https://api.audius.co/v1",
+  "https://discoveryprovider.audius.co/v1",
+  "https://discoveryprovider2.audius.co/v1",
+];
+const DEEZER_BASE = "https://api.deezer.com";
+const ITUNES_BASE = "https://itunes.apple.com/search";
+const RADIO_BASES = [
+  "https://de1.api.radio-browser.info/json",
+  "https://fr1.api.radio-browser.info/json",
+  "https://at1.api.radio-browser.info/json",
+];
+
+function getAudiusHeaders() {
+  const headers = new Headers({ Accept: "application/json" });
+  const token =
+    process.env.AUDIUS_API_BEARER ||
+    process.env.AUDIUS_API_KEY ||
+    process.env.AUDIUS_BEARER_TOKEN ||
+    "";
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  return headers;
+}
+
+async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 6500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function pickAudiusArtwork(artwork) {
+  if (!artwork) return "";
+  return (
+    artwork["1000x1000"] ||
+    artwork["480x480"] ||
+    artwork["150x150"] ||
+    artwork["100x100"] ||
+    ""
+  );
+}
+
+function normalizeAudiusTrack(track) {
+  if (!track?.id) return null;
+  return {
+    id: `audius:${track.id}`,
+    rawId: String(track.id),
+    source: "audius",
+    sourceLabel: "AUDIUS FULL",
+    isFullTrack: true,
+    isLive: false,
+    title: track.title || "Untitled",
+    artist: track?.user?.name || track?.user?.handle || "Unknown Artist",
+    album: track.genre || "Audius",
+    genre: track.genre || "Indie",
+    duration: Number(track.duration) || 0,
+    artwork: pickAudiusArtwork(track.artwork),
+    streamUrl: `/api/music/stream?source=audius&id=${encodeURIComponent(track.id)}`,
+    externalUrl: track.permalink ? `https://audius.co${track.permalink}` : "",
+    playCount: Number(track.play_count) || 0,
+  };
+}
+
+function normalizeDeezerTrack(track) {
+  if (!track?.id || !track?.preview) return null;
+  const artwork =
+    track?.album?.cover_xl ||
+    track?.album?.cover_big ||
+    track?.album?.cover_medium ||
+    track?.artist?.picture_big ||
+    "";
+  return {
+    id: `deezer:${track.id}`,
+    rawId: String(track.id),
+    source: "deezer",
+    sourceLabel: "DEEZER 30S",
+    isFullTrack: false,
+    isLive: false,
+    title: track.title_short || track.title || "Untitled",
+    artist: track?.artist?.name || "Unknown Artist",
+    album: track?.album?.title || "Single",
+    genre: "Global Catalog",
+    duration: Number(track.duration) || 30,
+    artwork,
+    streamUrl: `/api/music/stream?source=deezer&id=${encodeURIComponent(track.id)}`,
+    externalUrl: track.link || "",
+    playCount: Number(track.rank) || 0,
+  };
+}
+
+function normalizeItunesTrack(track) {
+  if (!track?.trackId || !track?.previewUrl) return null;
+  const artwork = (track.artworkUrl100 || track.artworkUrl60 || "").replace(
+    /\/\d+x\d+bb\./,
+    "/600x600bb."
+  );
+  return {
+    id: `itunes:${track.trackId}`,
+    rawId: String(track.trackId),
+    source: "itunes",
+    sourceLabel: "ITUNES 30S",
+    isFullTrack: false,
+    isLive: false,
+    title: track.trackName || "Untitled",
+    artist: track.artistName || "Unknown Artist",
+    album: track.collectionName || "Single",
+    genre: track.primaryGenreName || "Music",
+    duration: Math.round((Number(track.trackTimeMillis) || 30000) / 1000),
+    artwork,
+    streamUrl: `/api/music/stream?source=itunes&url=${encodeURIComponent(track.previewUrl)}`,
+    externalUrl: track.trackViewUrl || "",
+    playCount: 0,
+  };
+}
+
+function normalizeRadioStation(station) {
+  if (!station?.stationuuid || !station?.url_resolved) return null;
+  const tags = (station.tags || "")
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  return {
+    id: `radio:${station.stationuuid}`,
+    rawId: String(station.stationuuid),
+    source: "radio",
+    sourceLabel: `LIVE ${station.bitrate ? `${station.bitrate}K` : "FM"}`,
+    isFullTrack: true,
+    isLive: true,
+    title: (station.name || "Live Station").trim().slice(0, 80),
+    artist: [station.countrycode, tags[0] || "LIVE STREAM"]
+      .filter(Boolean)
+      .join(" • "),
+    album: "Radio Browser",
+    genre: tags[0] || "Radio",
+    duration: 0,
+    artwork: station.favicon && station.favicon.startsWith("https://") ? station.favicon : "",
+    streamUrl: `/api/music/stream?source=radio&id=${encodeURIComponent(station.stationuuid)}`,
+    externalUrl: station.homepage || "",
+    playCount: Number(station.clickcount) || 0,
+  };
+}
+
+async function queryAudius(query, mode, limit) {
+  const headers = getAudiusHeaders();
+  for (const base of AUDIUS_BASES) {
+    try {
+      const url = new URL(
+        mode === "trending" ? `${base}/tracks/trending` : `${base}/tracks/search`
+      );
+      if (mode !== "trending") {
+        url.searchParams.set("query", query);
+      }
+      url.searchParams.set("limit", String(limit));
+      url.searchParams.set("app_name", "music-web");
+      const json = await fetchJsonWithTimeout(url.toString(), { headers });
+      const items = Array.isArray(json?.data) ? json.data : [];
+      return items.map(normalizeAudiusTrack).filter(Boolean);
+    } catch {
+      continue;
+    }
+  }
+  return [];
+}
+
+async function queryDeezer(query, mode, limit) {
+  const url =
+    mode === "trending"
+      ? `${DEEZER_BASE}/chart/0/tracks?limit=${limit}`
+      : `${DEEZER_BASE}/search?q=${encodeURIComponent(query)}&limit=${limit}`;
+  const json = await fetchJsonWithTimeout(url);
+  const items = Array.isArray(json?.data) ? json.data : [];
+  return items.map(normalizeDeezerTrack).filter(Boolean);
+}
+
+async function queryItunes(query, mode, limit) {
+  const term = mode === "trending" ? "top hits 2025" : query;
+  const url = `${ITUNES_BASE}?term=${encodeURIComponent(term)}&media=music&entity=song&limit=${limit}`;
+  const json = await fetchJsonWithTimeout(url);
+  const items = Array.isArray(json?.results) ? json.results : [];
+  return items.map(normalizeItunesTrack).filter(Boolean);
+}
+
+async function queryRadio(query, mode, limit) {
+  const tag =
+    mode === "trending" || !query
+      ? "lofi"
+      : query.trim().toLowerCase().split(/\s+/)[0];
+
+  for (const base of RADIO_BASES) {
+    try {
+      const searchUrl =
+        mode === "trending"
+          ? `${base}/stations/topvote/${limit}`
+          : `${base}/stations/search?name=${encodeURIComponent(query)}&limit=${limit}&hidebroken=true&order=clickcount&reverse=true`;
+      let items = await fetchJsonWithTimeout(searchUrl, {
+        headers: { "User-Agent": "ResonancePixelDeck/2.0" },
+      });
+      if (!Array.isArray(items) || items.length < 4) {
+        const tagUrl = `${base}/stations/bytag/${encodeURIComponent(tag)}?limit=${limit}&hidebroken=true&order=clickcount&reverse=true`;
+        const byTag = await fetchJsonWithTimeout(tagUrl, {
+          headers: { "User-Agent": "ResonancePixelDeck/2.0" },
+        });
+        items = [...(Array.isArray(items) ? items : []), ...(Array.isArray(byTag) ? byTag : [])];
+      }
+      const seen = new Set();
+      return items
+        .filter((s) => {
+          if (!s?.stationuuid || seen.has(s.stationuuid)) return false;
+          if (s.hls === 1) return false;
+          const codec = (s.codec || "").toUpperCase();
+          if (codec && !["MP3", "AAC", "AAC+", "OGG"].includes(codec)) return false;
+          seen.add(s.stationuuid);
+          return true;
+        })
+        .slice(0, limit)
+        .map(normalizeRadioStation)
+        .filter(Boolean);
+    } catch {
+      continue;
+    }
+  }
+  return [];
+}
+
+function interleaveAndDedupe(lists, limit) {
+  const result = [];
+  const seenKeys = new Set();
+  const maxLen = Math.max(0, ...lists.map((l) => l.length));
+
+  for (let i = 0; i < maxLen && result.length < limit; i += 1) {
+    for (const list of lists) {
+      if (result.length >= limit) break;
+      const item = list[i];
+      if (!item) continue;
+      const key = `${item.title.toLowerCase().replace(/[^a-zа-я0-9]/gi, "")}::${item.artist
+        .toLowerCase()
+        .replace(/[^a-zа-я0-9]/gi, "")}`;
+      if (seenKeys.has(key) && item.source !== "audius") continue;
+      seenKeys.add(key);
+      result.push(item);
+    }
+  }
+  return result;
+}
+
+export async function GET(request) {
+  const { searchParams } = new URL(request.url);
+  const query = (searchParams.get("query") || "").trim();
+  const source = (searchParams.get("source") || "all").toLowerCase();
+  const mode = (searchParams.get("mode") || (query ? "search" : "trending")).toLowerCase();
+  const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "24", 10) || 24, 1), 40);
+
+  if (mode !== "trending" && !query) {
+    return Response.json({ error: "Missing query parameter." }, { status: 400 });
+  }
+
+  try {
+    if (source === "audius") {
+      const tracks = await queryAudius(query, mode, limit);
+      return Response.json(
+        { data: tracks, sources: { audius: tracks.length } },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    if (source === "deezer") {
+      const tracks = await queryDeezer(query, mode, limit);
+      return Response.json(
+        { data: tracks, sources: { deezer: tracks.length } },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    if (source === "itunes") {
+      const tracks = await queryItunes(query, mode, limit);
+      return Response.json(
+        { data: tracks, sources: { itunes: tracks.length } },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    if (source === "radio") {
+      const tracks = await queryRadio(query, mode, limit);
+      return Response.json(
+        { data: tracks, sources: { radio: tracks.length } },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    // Unified "all" search: Audius (full tracks) + Deezer (mainstream/charts) + iTunes (global)
+    const perSource = Math.max(8, Math.ceil(limit / 2));
+    const [audiusRes, deezerRes, itunesRes] = await Promise.allSettled([
+      queryAudius(query, mode, perSource),
+      queryDeezer(query, mode, perSource),
+      queryItunes(query, mode, Math.ceil(perSource * 0.75)),
+    ]);
+
+    const audiusTracks = audiusRes.status === "fulfilled" ? audiusRes.value : [];
+    const deezerTracks = deezerRes.status === "fulfilled" ? deezerRes.value : [];
+    const itunesTracks = itunesRes.status === "fulfilled" ? itunesRes.value : [];
+
+    const merged = interleaveAndDedupe([audiusTracks, deezerTracks, itunesTracks], limit);
+
+    return Response.json(
+      {
+        data: merged,
+        sources: {
+          audius: audiusTracks.length,
+          deezer: deezerTracks.length,
+          itunes: itunesTracks.length,
+        },
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (error) {
+    return Response.json(
+      { error: error?.message || "Music search failed." },
+      { status: 502 }
+    );
+  }
+}
