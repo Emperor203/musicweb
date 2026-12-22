@@ -32,6 +32,7 @@
 html,
 body {
   min-height: 100vh;
+  overflow-x: hidden;
   background-color: var(--bg-void);
   color: var(--ink);
   font-family: var(--font-mono), monospace;
@@ -181,21 +182,21 @@ body {
 
 .vinyl-platter-ring {
   position: relative;
-  width: 224px;
-  height: 224px;
+  width: 196px;
+  height: 196px;
   border-radius: 50%;
   background: #0e0c0b;
-  padding: 6px;
+  padding: 5px;
   box-shadow:
     0 0 0 3px #3d342e,
     0 0 0 6px #0a0807,
     8px 8px 0 rgba(0, 0, 0, 0.55);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 1280px) {
   .vinyl-platter-ring {
-    width: 248px;
-    height: 248px;
+    width: 214px;
+    height: 214px;
   }
 }
 
@@ -289,10 +290,10 @@ body {
 /* Tonearm pivots smoothly onto the vinyl when playing */
 .tonearm-assembly {
   position: absolute;
-  top: 12px;
-  right: 14px;
-  width: 72px;
-  height: 150px;
+  top: 10px;
+  right: 12px;
+  width: 64px;
+  height: 132px;
   pointer-events: none;
   z-index: 10;
 }
@@ -301,8 +302,8 @@ body {
   position: absolute;
   top: 0;
   right: 4px;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   background: #3a312b;
   border: 3px solid #6e6057;
   box-shadow: 3px 3px 0 #0a0807;
@@ -312,18 +313,18 @@ body {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   transform: translate(-50%, -50%);
   background: var(--accent);
 }
 
 .tonearm-arm {
   position: absolute;
-  top: 17px;
-  right: 18px;
+  top: 15px;
+  right: 15px;
   width: 8px;
-  height: 118px;
+  height: 104px;
   transform-origin: top center;
   transform: rotate(-18deg);
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
@@ -334,8 +335,8 @@ body {
 }
 
 .tonearm-rod {
-  width: 6px;
-  height: 98px;
+  width: 5px;
+  height: 84px;
   margin: 0 auto;
   background: linear-gradient(90deg, #b8ab9e 0%, #e8ddd0 50%, #7f7267 100%);
   border: 1px solid #0a0807;
@@ -343,8 +344,8 @@ body {
 }
 
 .tonearm-headshell {
-  width: 16px;
-  height: 22px;
+  width: 14px;
+  height: 20px;
   margin: -2px auto 0;
   background: var(--accent);
   border: 2px solid #0a0807;

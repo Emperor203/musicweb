@@ -450,21 +450,21 @@ export default function Home() {
   );
 
   return (
-    <div className="min-h-screen px-3 py-5 sm:px-6 md:px-10 md:py-8 lg:px-12">
-      <div className="mx-auto max-w-[1380px]">
+    <div className="min-h-screen w-full overflow-x-hidden px-3 py-3 sm:px-5 sm:py-4 lg:px-8">
+      <div className="mx-auto w-full max-w-[1340px]">
         {/* TOP PIXEL HARDWARE HEADER */}
-        <header className="pixel-panel px-4 py-4 sm:px-6 sm:py-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-4">
-              <div className="pixel-inset p-1.5">
-                <PixelLogoMark className="h-11 w-11 sm:h-12 sm:w-12" />
+        <header className="pixel-panel px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="pixel-inset shrink-0 p-1">
+                <PixelLogoMark className="h-9 w-9 sm:h-10 sm:w-10" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-pixel text-[10px] text-[#e0963e] sm:text-xs">
+                  <span className="font-pixel text-[9px] text-[#e0963e] sm:text-[10px]">
                     RESONANCE // 8-BIT DECK
                   </span>
-                  <span className="inline-flex items-center gap-1.5 border border-[#4a403a] bg-[#171311] px-2 py-0.5 text-[10px] font-bold uppercase text-[#b5a798]">
+                  <span className="inline-flex items-center gap-1.5 border border-[#4a403a] bg-[#171311] px-2 py-0.5 text-[9px] font-bold uppercase text-[#b5a798]">
                     <span
                       className={`inline-block h-2 w-2 ${
                         isPlaying ? "bg-[#76ab69] pixel-blink" : "bg-[#6e6057]"
@@ -473,14 +473,14 @@ export default function Home() {
                     {isPlaying ? "ON AIR" : "STANDBY"}
                   </span>
                 </div>
-                <h1 className="font-pixel-display mt-1 text-2xl font-bold leading-tight text-[#f1e7da] sm:text-3xl md:text-4xl">
+                <h1 className="font-pixel-display truncate text-xl font-bold leading-tight text-[#f1e7da] sm:text-2xl">
                   Пиксельный Hi-Fi плеер с винилом и 5 API
                 </h1>
               </div>
             </div>
 
             {/* Active API status strip (strictly monochrome charcoal + amber) */}
-            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
               {[
                 { name: "AUDIUS", desc: "FULL" },
                 { name: "DEEZER", desc: "CHARTS" },
@@ -490,7 +490,7 @@ export default function Home() {
               ].map((api) => (
                 <div
                   key={api.name}
-                  className="pixel-inset flex items-center gap-1.5 px-2.5 py-1.5"
+                  className="pixel-inset flex items-center gap-1.5 px-2 py-1"
                 >
                   <span className="inline-block h-1.5 w-1.5 bg-[#e0963e]" />
                   <span className="font-bold text-[#f1e7da]">{api.name}</span>
@@ -502,9 +502,9 @@ export default function Home() {
         </header>
 
         {/* MAIN 2-COLUMN WORKSPACE */}
-        <main className="mt-6 grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
+        <main className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-start">
           {/* LEFT COLUMN: SEARCH, SOURCE SWITCHER, TRACK LIST */}
-          <section className="pixel-panel p-4 sm:p-6">
+          <section className="pixel-panel min-w-0 p-4 sm:p-5">
             {/* Search Form */}
             <form onSubmit={handleSearchSubmit} className="flex flex-col gap-3">
               <div className="flex flex-col gap-3 sm:flex-row">
@@ -743,8 +743,8 @@ export default function Home() {
           </section>
 
           {/* RIGHT COLUMN: SPINNING VINYL TURNTABLE + LYRICS + CONTROLS */}
-          <aside className="flex flex-col gap-6 lg:sticky lg:top-6">
-            <div className="pixel-panel p-4 sm:p-6">
+          <aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-4">
+            <div className="pixel-panel min-w-0 p-4 sm:p-5">
               {/* Deck Top Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -786,7 +786,7 @@ export default function Home() {
                 <div className="mt-4 space-y-4">
                   {/* DECK VIEWPORT: SPINNING VINYL DISC OR SYNCED LYRICS */}
                   {deckTab === "disc" ? (
-                    <div className="turntable-well flex flex-col items-center justify-center px-4 pb-5 pt-6">
+                    <div className="turntable-well flex flex-col items-center justify-center px-3 pb-3.5 pt-4">
                       {/* Top-left RPM LCD */}
                       <div className="absolute left-3 top-3 flex items-center gap-2 border border-[#3d342e] bg-[#14100e] px-2 py-1 text-[10px] font-bold text-[#b5a798]">
                         <span
@@ -865,7 +865,7 @@ export default function Home() {
                     </div>
                   ) : (
                     /* SYNCED LYRICS PANEL (LRCLIB API) */
-                    <div className="pixel-inset pixel-scroll h-[310px] overflow-y-auto p-4">
+                    <div className="pixel-inset pixel-scroll h-[265px] overflow-y-auto p-3.5">
                       {lyricsState.loading ? (
                         <div className="flex h-full items-center justify-center">
                           <span className="font-pixel text-[10px] text-[#e0963e] pixel-blink">
