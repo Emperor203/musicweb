@@ -858,7 +858,7 @@ export default function Home() {
             </div>
 
             {/* Track List */}
-            <div className="pixel-scroll mt-4 flex max-h-[760px] w-full flex-col gap-2.5 overflow-y-auto overflow-x-hidden pr-3">
+            <div className="pixel-scroll mt-4 block max-h-[760px] w-full space-y-2.5 overflow-y-auto overflow-x-hidden pr-3">
               {status === "loading" && results.length === 0 && (
                 <div className="pixel-inset p-8 text-center">
                   <p className="font-pixel text-xs text-[#e0963e] pixel-blink">
