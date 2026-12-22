@@ -6,6 +6,17 @@ const AUDIUS_BASES = [
   "https://discoveryprovider2.audius.co/v1",
 ];
 
+const CURATED_RADIO_STREAMS = {
+  "curated-groovesalad": "https://ice1.somafm.com/groovesalad-128-mp3",
+  "curated-vaporwaves": "https://ice1.somafm.com/vaporwaves-128-mp3",
+  "curated-nightride": "https://stream.nightride.fm/nightride.mp3",
+  "curated-defcon": "https://ice1.somafm.com/defcon-128-mp3",
+  "curated-lush": "https://ice1.somafm.com/lush-128-mp3",
+  "curated-sonicuniverse": "https://ice1.somafm.com/sonicuniverse-128-mp3",
+  "curated-indiepop": "https://ice1.somafm.com/indiepop-128-mp3",
+  "curated-beatblender": "https://ice1.somafm.com/beatblender-128-mp3",
+};
+
 const RADIO_BASES = [
   "https://de1.api.radio-browser.info/json",
   "https://fr1.api.radio-browser.info/json",
@@ -148,25 +159,27 @@ export async function GET(request) {
       if (!id) {
         return Response.json({ error: "Missing radio station UUID." }, { status: 400 });
       }
-      let stationUrl = "";
-      for (const base of RADIO_BASES) {
-        try {
-          const res = await fetch(
-            `${base}/stations/byuuid/${encodeURIComponent(id)}`,
-            {
-              headers: { "User-Agent": "ResonancePixelDeck/2.0" },
-              cache: "no-store",
+      let stationUrl = CURATED_RADIO_STREAMS[id] || "";
+      if (!stationUrl) {
+        for (const base of RADIO_BASES) {
+          try {
+            const res = await fetch(
+              `${base}/stations/byuuid/${encodeURIComponent(id)}`,
+              {
+                headers: { "User-Agent": "ResonancePixelDeck/2.0" },
+                cache: "no-store",
+              }
+            );
+            if (!res.ok) continue;
+            const list = await res.json();
+            const candidate = list?.[0]?.url_resolved || list?.[0]?.url || "";
+            if (candidate && isSafePublicHttpUrl(candidate)) {
+              stationUrl = candidate;
+              break;
             }
-          );
-          if (!res.ok) continue;
-          const list = await res.json();
-          const candidate = list?.[0]?.url_resolved || list?.[0]?.url || "";
-          if (candidate && isSafePublicHttpUrl(candidate)) {
-            stationUrl = candidate;
-            break;
+          } catch {
+            continue;
           }
-        } catch {
-          continue;
         }
       }
       if (!stationUrl) {

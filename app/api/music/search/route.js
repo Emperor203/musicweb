@@ -195,6 +195,145 @@ async function queryItunes(query, mode, limit) {
   return items.map(normalizeItunesTrack).filter(Boolean);
 }
 
+const CURATED_RADIO_STATIONS = [
+  {
+    id: "radio:curated-groovesalad",
+    rawId: "curated-groovesalad",
+    source: "radio",
+    sourceLabel: "LIVE 128K",
+    isFullTrack: true,
+    isLive: true,
+    title: "SomaFM — Groove Salad (Ambient / Lo-Fi)",
+    artist: "US • LO-FI / CHILL",
+    album: "SomaFM 24/7",
+    genre: "lofi",
+    duration: 0,
+    artwork: "https://somafm.com/img3/groovesalad-400.jpg",
+    streamUrl: "/api/music/stream?source=radio&id=curated-groovesalad",
+    externalUrl: "https://somafm.com/groovesalad/",
+    playCount: 99999,
+  },
+  {
+    id: "radio:curated-vaporwaves",
+    rawId: "curated-vaporwaves",
+    source: "radio",
+    sourceLabel: "LIVE 128K",
+    isFullTrack: true,
+    isLive: true,
+    title: "SomaFM — Vaporwaves (Synthwave / Retrowave)",
+    artist: "US • SYNTHWAVE",
+    album: "SomaFM 24/7",
+    genre: "synthwave",
+    duration: 0,
+    artwork: "https://somafm.com/img3/vaporwaves-400.jpg",
+    streamUrl: "/api/music/stream?source=radio&id=curated-vaporwaves",
+    externalUrl: "https://somafm.com/vaporwaves/",
+    playCount: 95000,
+  },
+  {
+    id: "radio:curated-nightride",
+    rawId: "curated-nightride",
+    source: "radio",
+    sourceLabel: "LIVE 192K",
+    isFullTrack: true,
+    isLive: true,
+    title: "Nightride FM — Outrun & Cyberpunk Synthwave",
+    artist: "INTL • SYNTHWAVE",
+    album: "Nightride FM",
+    genre: "synthwave",
+    duration: 0,
+    artwork: "",
+    streamUrl: "/api/music/stream?source=radio&id=curated-nightride",
+    externalUrl: "https://nightride.fm/",
+    playCount: 92000,
+  },
+  {
+    id: "radio:curated-defcon",
+    rawId: "curated-defcon",
+    source: "radio",
+    sourceLabel: "LIVE 128K",
+    isFullTrack: true,
+    isLive: true,
+    title: "SomaFM — DEF CON Radio (Hacking / Electronic)",
+    artist: "US • ELECTRONIC",
+    album: "SomaFM 24/7",
+    genre: "electronic",
+    duration: 0,
+    artwork: "https://somafm.com/img3/defcon-400.jpg",
+    streamUrl: "/api/music/stream?source=radio&id=curated-defcon",
+    externalUrl: "https://somafm.com/defcon/",
+    playCount: 89000,
+  },
+  {
+    id: "radio:curated-lush",
+    rawId: "curated-lush",
+    source: "radio",
+    sourceLabel: "LIVE 128K",
+    isFullTrack: true,
+    isLive: true,
+    title: "SomaFM — Lush (Dreamy Electronic & Vocals)",
+    artist: "US • CHILL",
+    album: "SomaFM 24/7",
+    genre: "lofi",
+    duration: 0,
+    artwork: "https://somafm.com/img3/lush-400.jpg",
+    streamUrl: "/api/music/stream?source=radio&id=curated-lush",
+    externalUrl: "https://somafm.com/lush/",
+    playCount: 86000,
+  },
+  {
+    id: "radio:curated-sonicuniverse",
+    rawId: "curated-sonicuniverse",
+    source: "radio",
+    sourceLabel: "LIVE 128K",
+    isFullTrack: true,
+    isLive: true,
+    title: "SomaFM — Sonic Universe (Nu-Jazz & Avant-Garde)",
+    artist: "US • JAZZ",
+    album: "SomaFM 24/7",
+    genre: "jazz",
+    duration: 0,
+    artwork: "https://somafm.com/img3/sonicuniverse-400.jpg",
+    streamUrl: "/api/music/stream?source=radio&id=curated-sonicuniverse",
+    externalUrl: "https://somafm.com/sonicuniverse/",
+    playCount: 84000,
+  },
+  {
+    id: "radio:curated-indiepop",
+    rawId: "curated-indiepop",
+    source: "radio",
+    sourceLabel: "LIVE 128K",
+    isFullTrack: true,
+    isLive: true,
+    title: "SomaFM — Indie Pop Rocks!",
+    artist: "US • ROCK / INDIE",
+    album: "SomaFM 24/7",
+    genre: "rock",
+    duration: 0,
+    artwork: "https://somafm.com/img3/indiepop-400.jpg",
+    streamUrl: "/api/music/stream?source=radio&id=curated-indiepop",
+    externalUrl: "https://somafm.com/indiepop/",
+    playCount: 82000,
+  },
+  {
+    id: "radio:curated-beatblender",
+    rawId: "curated-beatblender",
+    source: "radio",
+    sourceLabel: "LIVE 128K",
+    isFullTrack: true,
+    isLive: true,
+    title: "SomaFM — Beat Blender (Deep House & Downtempo)",
+    artist: "US • HOUSE / HIP-HOP",
+    album: "SomaFM 24/7",
+    genre: "hiphop",
+    duration: 0,
+    artwork: "https://somafm.com/img3/beatblender-400.jpg",
+    streamUrl: "/api/music/stream?source=radio&id=curated-beatblender",
+    externalUrl: "https://somafm.com/beatblender/",
+    playCount: 80000,
+  },
+];
+
 async function queryRadio(query, mode, limit) {
   const raw = (query || "").trim().toLowerCase();
   const tagMap = {
@@ -212,10 +351,11 @@ async function queryRadio(query, mode, limit) {
       ? "lofi"
       : mapped.split(/\s+/)[0];
 
+  let apiStations = [];
   for (const base of RADIO_BASES) {
     try {
       const searchUrl =
-        mode === "trending"
+        mode === "trending" || !mapped
           ? `${base}/stations/search?tag=lofi&codec=MP3&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`
           : `${base}/stations/search?name=${encodeURIComponent(mapped)}&codec=MP3&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`;
       let items = await fetchJsonWithTimeout(searchUrl, {
@@ -229,7 +369,7 @@ async function queryRadio(query, mode, limit) {
         items = [...(Array.isArray(items) ? items : []), ...(Array.isArray(byTag) ? byTag : [])];
       }
       const seen = new Set();
-      return items
+      apiStations = items
         .filter((s) => {
           if (!s?.stationuuid || seen.has(s.stationuuid)) return false;
           if (s.hls === 1 || s.lastcheckok === 0) return false;
@@ -241,11 +381,28 @@ async function queryRadio(query, mode, limit) {
         .slice(0, limit)
         .map(normalizeRadioStation)
         .filter(Boolean);
+      if (apiStations.length > 0) break;
     } catch {
       continue;
     }
   }
-  return [];
+
+  // Filter curated stations that match the query/tag, or include all as rock-solid defaults
+  const matchingCurated =
+    mode === "trending" || !mapped
+      ? CURATED_RADIO_STATIONS
+      : CURATED_RADIO_STATIONS.filter(
+          (s) =>
+            s.title.toLowerCase().includes(mapped) ||
+            s.genre.toLowerCase().includes(tag) ||
+            s.artist.toLowerCase().includes(tag)
+        );
+
+  const combined = [...matchingCurated, ...apiStations];
+  if (combined.length === 0) {
+    return CURATED_RADIO_STATIONS.slice(0, limit);
+  }
+  return combined.slice(0, limit);
 }
 
 function interleaveAndDedupe(lists, limit) {

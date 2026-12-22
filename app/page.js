@@ -436,6 +436,15 @@ export default function Home() {
   function handleSourceChange(nextSource) {
     setSource(nextSource);
     setViewMode("discover");
+    if (nextSource === "radio") {
+      setQuery("");
+      fetchTracks({
+        nextQuery: "",
+        nextSource: "radio",
+        mode: "trending",
+      });
+      return;
+    }
     fetchTracks({
       nextQuery: query,
       nextSource,
