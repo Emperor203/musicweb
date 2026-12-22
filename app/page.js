@@ -30,6 +30,7 @@ const THEMES = [
 
 const SOURCES = [
   { id: "audius", label: "ПОЛНЫЕ ТРЕКИ", hint: "Audius — полные песни целиком" },
+  { id: "youtube", label: "YOUTUBE", hint: "YouTube Data API — любые полные треки" },
   { id: "radio", label: "LIVE РАДИО", hint: "24/7 онлайн-потоки" },
 ];
 
@@ -126,7 +127,13 @@ export default function Home() {
   });
 
   const audioRef = useRef(null);
+  const ytPlayerRef = useRef(null);
+  const ytContainerRef = useRef(null);
+  const ytPollRef = useRef(null);
+  const handleTrackEndedRef = useRef(null);
   const activeLyricRef = useRef(null);
+
+  const isYoutube = current?.source === "youtube" && Boolean(current?.youtubeId);
 
   // Load saved favorites (migrating legacy v1 favorites automatically)
   useEffect(() => {
@@ -236,18 +243,50 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync audio element volume & mute
+  // Sync audio & YouTube player volume & mute
   useEffect(() => {
-    if (!audioRef.current) return;
-    audioRef.current.volume = muted ? 0 : volume;
+    if (audioRef.current) {
+      audioRef.current.volume = muted ? 0 : volume;
+    }
+    if (ytPlayerRef.current && typeof ytPlayerRef.current.setVolume === "function") {
+      try {
+        ytPlayerRef.current.setVolume(Math.round(volume * 100));
+        if (muted) {
+          ytPlayerRef.current.mute();
+        } else {
+          ytPlayerRef.current.unMute();
+        }
+      } catch {
+        // Ignore YT player not ready
+      }
+    }
   }, [volume, muted, current]);
 
-  // Auto-play when switching tracks
+  // Auto-play when switching tracks (Audio vs YouTube)
   useEffect(() => {
     setCurrentTime(0);
     setDuration(0);
     setAudioError("");
-    if (!shouldAutoplay || !audioRef.current || !current) return;
+
+    if (!current) return;
+
+    if (current.source === "youtube" && current.youtubeId) {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+      return;
+    }
+
+    // Pause YouTube if switching back to standard audio
+    if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === "function") {
+      try {
+        ytPlayerRef.current.pauseVideo();
+      } catch {
+        // Ignore
+      }
+    }
+
+    if (!shouldAutoplay || !audioRef.current) return;
 
     audioRef.current.load();
     audioRef.current
@@ -261,6 +300,127 @@ export default function Home() {
       });
     setShouldAutoplay(false);
   }, [current, shouldAutoplay]);
+
+  // Load & control YouTube IFrame Player API for YouTube tracks
+  useEffect(() => {
+    if (!isYoutube || !current?.youtubeId) {
+      if (ytPollRef.current) {
+        clearInterval(ytPollRef.current);
+        ytPollRef.current = null;
+      }
+      return;
+    }
+
+    let cancelled = false;
+    const videoId = current.youtubeId;
+    const autoPlayNow = shouldAutoplay;
+    if (shouldAutoplay) setShouldAutoplay(false);
+
+    function startPolling() {
+      if (ytPollRef.current) clearInterval(ytPollRef.current);
+      ytPollRef.current = setInterval(() => {
+        const p = ytPlayerRef.current;
+        if (!p || typeof p.getCurrentTime !== "function") return;
+        try {
+          const t = p.getCurrentTime();
+          const d = p.getDuration();
+          if (Number.isFinite(t)) setCurrentTime(t);
+          if (Number.isFinite(d) && d > 0) setDuration(d);
+        } catch {
+          // Ignore
+        }
+      }, 400);
+    }
+
+    function initOrLoad() {
+      if (cancelled || !window.YT || !window.YT.Player) return;
+
+      if (ytPlayerRef.current && typeof ytPlayerRef.current.loadVideoById === "function") {
+        try {
+          if (autoPlayNow) {
+            ytPlayerRef.current.loadVideoById(videoId);
+          } else {
+            ytPlayerRef.current.cueVideoById(videoId);
+          }
+          startPolling();
+          return;
+        } catch {
+          // Recreate player if needed
+        }
+      }
+
+      if (!ytContainerRef.current) return;
+      ytPlayerRef.current = new window.YT.Player(ytContainerRef.current, {
+        height: "1",
+        width: "1",
+        videoId,
+        playerVars: {
+          autoplay: autoPlayNow ? 1 : 0,
+          controls: 0,
+          modestbranding: 1,
+          rel: 0,
+        },
+        events: {
+          onReady: (e) => {
+            if (cancelled) return;
+            e.target.setVolume(Math.round(volume * 100));
+            if (muted) e.target.mute();
+            if (autoPlayNow) e.target.playVideo();
+            startPolling();
+          },
+          onStateChange: (e) => {
+            if (cancelled) return;
+            const YTState = window.YT?.PlayerState;
+            if (!YTState) return;
+            if (e.data === YTState.PLAYING) {
+              setIsPlaying(true);
+              setIsBuffering(false);
+              setAudioError("");
+            } else if (e.data === YTState.PAUSED) {
+              setIsPlaying(false);
+              setIsBuffering(false);
+            } else if (e.data === YTState.BUFFERING) {
+              setIsBuffering(true);
+            } else if (e.data === YTState.ENDED) {
+              setIsPlaying(false);
+              handleTrackEndedRef.current?.();
+            }
+          },
+          onError: () => {
+            if (cancelled) return;
+            setIsPlaying(false);
+            setIsBuffering(false);
+            setAudioError("Это видео YouTube запрещено к встраиванию — выбери другой трек.");
+          },
+        },
+      });
+    }
+
+    if (window.YT && window.YT.Player) {
+      initOrLoad();
+    } else {
+      const prevReady = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        prevReady?.();
+        initOrLoad();
+      };
+      if (!document.getElementById("yt-iframe-api")) {
+        const script = document.createElement("script");
+        script.id = "yt-iframe-api";
+        script.src = "https://www.youtube.com/iframe_api";
+        document.body.appendChild(script);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      if (ytPollRef.current) {
+        clearInterval(ytPollRef.current);
+        ytPollRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isYoutube, current?.youtubeId]);
 
   // Fetch synced lyrics from LRCLIB whenever track changes
   useEffect(() => {
@@ -345,7 +505,19 @@ export default function Home() {
   }, [current]);
 
   const togglePlayPause = useCallback(() => {
-    if (!audioRef.current || !current) return;
+    if (!current) return;
+    if (current.source === "youtube") {
+      const p = ytPlayerRef.current;
+      if (!p) return;
+      if (isPlaying) {
+        p.pauseVideo?.();
+      } else {
+        setAudioError("");
+        p.playVideo?.();
+      }
+      return;
+    }
+    if (!audioRef.current) return;
     if (audioRef.current.paused) {
       setAudioError("");
       audioRef.current.play().catch(() => {
@@ -354,7 +526,7 @@ export default function Home() {
     } else {
       audioRef.current.pause();
     }
-  }, [current]);
+  }, [current, isPlaying]);
 
   const stepTrack = useCallback(
     (direction) => {
@@ -383,10 +555,17 @@ export default function Home() {
   );
 
   const handleTrackEnded = useCallback(() => {
-    if (repeatMode === "one" && audioRef.current) {
-      audioRef.current.currentTime = 0;
-      audioRef.current.play().catch(() => {});
-      return;
+    if (repeatMode === "one") {
+      if (current?.source === "youtube" && ytPlayerRef.current) {
+        ytPlayerRef.current.seekTo?.(0, true);
+        ytPlayerRef.current.playVideo?.();
+        return;
+      }
+      if (audioRef.current) {
+        audioRef.current.currentTime = 0;
+        audioRef.current.play().catch(() => {});
+        return;
+      }
     }
     const list = queue.length > 0 ? queue : displayedTracks;
     const idx = list.findIndex((t) => t.id === current?.id);
@@ -396,6 +575,10 @@ export default function Home() {
       setIsPlaying(false);
     }
   }, [repeatMode, queue, displayedTracks, current, shuffle, stepTrack]);
+
+  useEffect(() => {
+    handleTrackEndedRef.current = handleTrackEnded;
+  }, [handleTrackEnded]);
 
   // Global keyboard shortcuts
   useEffect(() => {
@@ -462,14 +645,27 @@ export default function Home() {
   }
 
   function handleSeek(event) {
-    if (!audioRef.current || current?.isLive) return;
+    if (current?.isLive) return;
     const nextTime = Number(event.target.value);
+    if (current?.source === "youtube" && ytPlayerRef.current) {
+      ytPlayerRef.current.seekTo?.(nextTime, true);
+      setCurrentTime(nextTime);
+      return;
+    }
+    if (!audioRef.current) return;
     audioRef.current.currentTime = nextTime;
     setCurrentTime(nextTime);
   }
 
   function seekToLyric(time) {
-    if (!audioRef.current || current?.isLive) return;
+    if (current?.isLive) return;
+    if (current?.source === "youtube" && ytPlayerRef.current) {
+      ytPlayerRef.current.seekTo?.(time, true);
+      ytPlayerRef.current.playVideo?.();
+      setCurrentTime(time);
+      return;
+    }
+    if (!audioRef.current) return;
     audioRef.current.currentTime = time;
     setCurrentTime(time);
     if (audioRef.current.paused) {
@@ -1128,10 +1324,15 @@ export default function Home() {
                     SPACE: пауза • ←/→: ±5с • N/P: трек • M: звук
                   </p>
 
+                  {/* HIDDEN YOUTUBE IFRAME MOUNT */}
+                  <div className="pointer-events-none fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0">
+                    <div ref={ytContainerRef} />
+                  </div>
+
                   {/* AUDIO ELEMENT */}
                   <audio
                     ref={audioRef}
-                    src={current.streamUrl}
+                    src={isYoutube ? undefined : current.streamUrl}
                     crossOrigin="anonymous"
                     onTimeUpdate={() => {
                       if (audioRef.current) {

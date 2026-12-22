@@ -7,6 +7,7 @@ const AUDIUS_BASES = [
 ];
 const DEEZER_BASE = "https://api.deezer.com";
 const ITUNES_BASE = "https://itunes.apple.com/search";
+const YOUTUBE_SEARCH_BASE = "https://www.googleapis.com/youtube/v3/search";
 const RADIO_BASES = [
   "https://de1.api.radio-browser.info/json",
   "https://fr1.api.radio-browser.info/json",
@@ -153,6 +154,64 @@ function normalizeRadioStation(station) {
     externalUrl: station.homepage || "",
     playCount: Number(station.clickcount) || 0,
   };
+}
+
+function decodeHtmlEntities(text) {
+  return (text || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
+function normalizeYoutubeTrack(item) {
+  const videoId = item?.id?.videoId;
+  const snippet = item?.snippet;
+  if (!videoId || !snippet) return null;
+  const artwork =
+    snippet?.thumbnails?.high?.url ||
+    snippet?.thumbnails?.medium?.url ||
+    snippet?.thumbnails?.default?.url ||
+    "";
+  return {
+    id: `youtube:${videoId}`,
+    rawId: String(videoId),
+    youtubeId: String(videoId),
+    source: "youtube",
+    sourceLabel: "YOUTUBE FULL",
+    isFullTrack: true,
+    isLive: false,
+    title: decodeHtmlEntities(snippet.title || "YouTube Track"),
+    artist: decodeHtmlEntities(snippet.channelTitle || "YouTube"),
+    album: "YouTube Music",
+    genre: "YouTube",
+    duration: 0,
+    artwork,
+    streamUrl: "",
+    externalUrl: `https://www.youtube.com/watch?v=${videoId}`,
+    playCount: 0,
+  };
+}
+
+async function queryYoutube(query, mode, limit) {
+  const apiKey = process.env.YOUTUBE_API_KEY || "";
+  if (!apiKey) {
+    throw new Error("YOUTUBE_API_KEY не настроен в переменных окружения.");
+  }
+  const q = mode === "trending" || !query ? "top music hits official audio" : `${query} audio`;
+  const url = new URL(YOUTUBE_SEARCH_BASE);
+  url.searchParams.set("part", "snippet");
+  url.searchParams.set("type", "video");
+  url.searchParams.set("videoCategoryId", "10");
+  url.searchParams.set("videoEmbeddable", "true");
+  url.searchParams.set("maxResults", String(Math.min(limit, 25)));
+  url.searchParams.set("q", q);
+  url.searchParams.set("key", apiKey);
+
+  const json = await fetchJsonWithTimeout(url.toString(), {}, 8000);
+  const items = Array.isArray(json?.items) ? json.items : [];
+  return items.map(normalizeYoutubeTrack).filter(Boolean);
 }
 
 async function queryAudius(query, mode, limit) {
@@ -438,6 +497,14 @@ export async function GET(request) {
   }
 
   try {
+    if (source === "youtube") {
+      const tracks = await queryYoutube(query, mode, limit);
+      return Response.json(
+        { data: tracks, sources: { youtube: tracks.length } },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     if (source === "audius") {
       const tracks = await queryAudius(query, mode, limit);
       return Response.json(
