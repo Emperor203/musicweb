@@ -519,3 +519,108 @@ body {
 .pixel-scroll::-webkit-scrollbar-thumb:hover {
   background: var(--accent);
 }
+
+/* =========================================================
+   3D PIXEL CASSETTE CRATE (FAVORITES BOX)
+   ========================================================= */
+.cassette-crate {
+  position: relative;
+  perspective: 760px;
+  background:
+    linear-gradient(180deg, var(--bg-inset) 0%, var(--bg-charcoal) 68%, var(--bg-panel-hi) 100%);
+  border: 3px solid var(--border-mid);
+  box-shadow:
+    inset 0 14px 20px rgba(0, 0, 0, 0.45),
+    inset 4px 0 0 rgba(0, 0, 0, 0.25),
+    inset -4px 0 0 rgba(0, 0, 0, 0.25),
+    4px 4px 0 var(--border-dark);
+  padding: 20px 12px 18px;
+  overflow: hidden;
+}
+
+.cassette-crate-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  transform-style: preserve-3d;
+  padding-bottom: 10px;
+}
+
+.cassette-3d {
+  position: relative;
+  width: 100%;
+  margin-top: -18px;
+  transform-origin: bottom center;
+  transform: rotateX(-16deg) translateZ(0);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 120ms ease,
+    box-shadow 180ms ease;
+  background: var(--bg-panel);
+  border: 2px solid var(--border-light);
+  box-shadow:
+    0 -3px 0 var(--border-mid),
+    0 6px 0 var(--border-dark),
+    0 10px 14px rgba(0, 0, 0, 0.38);
+  cursor: pointer;
+}
+
+.cassette-3d:first-child {
+  margin-top: 0;
+}
+
+.cassette-3d:hover,
+.cassette-3d.is-active {
+  transform: rotateX(0deg) translateY(-12px) scale(1.015);
+  z-index: 20;
+  border-color: var(--accent);
+  box-shadow:
+    0 -3px 0 var(--accent),
+    0 10px 0 var(--border-dark),
+    0 16px 22px rgba(0, 0, 0, 0.48);
+}
+
+.cassette-spine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 8px;
+  background: var(--bg-inset);
+  border-bottom: 2px solid var(--border-mid);
+  font-size: 9px;
+  color: var(--ink-muted);
+}
+
+.cassette-3d.is-active .cassette-spine {
+  color: var(--accent);
+}
+
+.cassette-reel {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--border-light);
+  background: var(--bg-inset);
+  box-shadow: inset 0 0 0 2px var(--bg-panel);
+}
+
+.cassette-reel.is-spinning {
+  border-color: var(--accent);
+  border-top-color: var(--ink);
+  animation: vinylSpin 2s linear infinite;
+}
+
+.cassette-crate-lip {
+  position: relative;
+  z-index: 25;
+  margin: -6px -12px -18px;
+  padding: 6px 12px;
+  background: var(--bg-panel-hi);
+  border-top: 3px solid var(--border-light);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9px;
+  color: var(--ink-dim);
+}

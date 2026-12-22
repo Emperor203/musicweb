@@ -1163,7 +1163,7 @@ export default function Home() {
               )}
             </div>
 
-            {/* FAVORITES CRATE */}
+            {/* 3D CASSETTE CRATE (FAVORITES) */}
             <div className="pixel-panel p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <span className="font-pixel text-[10px] text-[var(--accent)]">
@@ -1171,34 +1171,81 @@ export default function Home() {
                 </span>
                 <span className="text-xs text-[var(--ink-muted)]">{favorites.length} шт.</span>
               </div>
-              <div className="mt-3 grid gap-2">
-                {favorites.slice(0, 4).map((track) => (
-                  <button
-                    key={track.id}
-                    type="button"
-                    onClick={() => playTrack(track, favorites)}
-                    className={`pixel-card flex items-center justify-between gap-3 px-3 py-2.5 text-left ${
-                      current?.id === track.id ? "pixel-card-active" : ""
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-pixel-display text-sm font-bold text-[var(--ink)]">
-                        {track.title}
-                      </p>
-                      <p className="truncate text-[11px] text-[var(--ink-muted)]">
-                        {track.artist} • {track.sourceLabel}
-                      </p>
-                    </div>
-                    <span className="shrink-0 font-mono text-xs text-[var(--ink-dim)]">
-                      {track.isLive ? "LIVE" : formatTime(track.duration)}
-                    </span>
-                  </button>
-                ))}
-                {favorites.length === 0 && (
-                  <p className="pixel-inset px-3 py-4 text-center text-xs text-[var(--ink-muted)]">
-                    Нажми на сердце у понравившегося трека — он сохранится здесь.
+
+              <div className="cassette-crate mt-3">
+                {favorites.length > 0 ? (
+                  <div className="cassette-crate-rail">
+                    {favorites.slice(0, 6).map((track, idx) => {
+                      const isThis = current?.id === track.id;
+                      const isSpin = isThis && isPlaying;
+                      return (
+                        <button
+                          key={track.id}
+                          type="button"
+                          onClick={() => playTrack(track, favorites)}
+                          className={`cassette-3d text-left ${isThis ? "is-active" : ""}`}
+                        >
+                          {/* Top 3D cassette spine */}
+                          <div className="cassette-spine font-mono">
+                            <span>SIDE A • #{String(idx + 1).padStart(2, "0")}</span>
+                            <span>
+                              {track.isLive ? "LIVE FM" : formatTime(track.duration)}
+                            </span>
+                          </div>
+
+                          {/* Cassette front body with cover art + reels */}
+                          <div className="flex items-center gap-2.5 p-2.5">
+                            <div className="pixel-inset h-11 w-11 shrink-0 overflow-hidden">
+                              {track.artwork ? (
+                                <img
+                                  src={track.artwork}
+                                  alt={track.title}
+                                  loading="lazy"
+                                  className={`h-full w-full object-cover ${
+                                    pixelCover ? "pixel-art-img" : ""
+                                  }`}
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-[var(--ink-muted)]">
+                                  <PixelDiscIcon className="h-5 w-5" />
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-pixel-display text-sm font-bold text-[var(--ink)]">
+                                {track.title}
+                              </p>
+                              <p className="truncate text-[10px] text-[var(--ink-muted)]">
+                                {track.artist}
+                              </p>
+                            </div>
+
+                            {/* Dual pixel cassette tape reels */}
+                            <div className="flex shrink-0 items-center gap-1.5 border border-[var(--border-mid)] bg-[var(--bg-inset)] px-1.5 py-1">
+                              <span
+                                className={`cassette-reel ${isSpin ? "is-spinning" : ""}`}
+                              />
+                              <span
+                                className={`cassette-reel ${isSpin ? "is-spinning" : ""}`}
+                              />
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="py-6 text-center text-xs text-[var(--ink-muted)]">
+                    Коробка пуста — нажми на сердце у любого трека, чтобы положить кассету сюда.
                   </p>
                 )}
+
+                {/* Front wooden/metal lip of the 3D cassette box */}
+                <div className="cassette-crate-lip font-pixel">
+                  <span>TAPE BOX</span>
+                  <span>{favorites.length > 0 ? "НАЖМИ НА КАССЕТУ" : "EMPTY"}</span>
+                </div>
               </div>
             </div>
           </aside>
