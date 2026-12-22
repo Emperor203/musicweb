@@ -197,13 +197,12 @@ function normalizeYoutubeTrack(item) {
 async function queryYoutube(query, mode, limit, customApiKey = "") {
   const apiKey = customApiKey || process.env.YOUTUBE_API_KEY || "";
   if (!apiKey) {
-    throw new Error("Вставь свой YouTube API ключ в поле выше (или добавь YOUTUBE_API_KEY на хостинге).");
+    throw new Error("Вставь свой YouTube API ключ в настройках (⚙ НАСТРОЙКИ).");
   }
-  const q = mode === "trending" || !query ? "top music hits official audio" : `${query} audio`;
+  const q = mode === "trending" || !query ? "top music hits" : query;
   const url = new URL(YOUTUBE_SEARCH_BASE);
   url.searchParams.set("part", "snippet");
   url.searchParams.set("type", "video");
-  url.searchParams.set("videoCategoryId", "10");
   url.searchParams.set("videoEmbeddable", "true");
   url.searchParams.set("maxResults", String(Math.min(limit, 25)));
   url.searchParams.set("q", q);
