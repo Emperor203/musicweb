@@ -642,7 +642,7 @@ export default function Home() {
             </div>
 
             {/* Track List */}
-            <div className="pixel-scroll mt-4 flex max-h-[760px] flex-col gap-2.5 overflow-y-auto overflow-x-hidden pr-2">
+            <div className="pixel-scroll mt-4 flex max-h-[760px] w-full flex-col gap-2.5 overflow-y-auto overflow-x-hidden pr-3">
               {status === "loading" && results.length === 0 && (
                 <div className="pixel-inset p-8 text-center">
                   <p className="font-pixel text-xs text-[#e0963e] pixel-blink">
@@ -668,7 +668,7 @@ export default function Home() {
                   <div
                     key={track.id}
                     onClick={() => playTrack(track, displayedTracks)}
-                    className={`pixel-card w-full min-w-0 cursor-pointer p-3 ${
+                    className={`pixel-card w-full max-w-full min-w-0 overflow-hidden cursor-pointer p-3 ${
                       isCurrent ? "pixel-card-active" : ""
                     }`}
                   >
