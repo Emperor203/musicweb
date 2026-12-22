@@ -46,14 +46,14 @@ const MOOD_CHIPS = [
 ];
 
 const RADIO_CHIPS = [
-  { label: "LO-FI FM", query: "lofi", mode: "search" },
+  { label: "УЗБ FM", query: "uzbek", mode: "search" },
   { label: "РУССКОЕ", query: "russian", mode: "search" },
+  { label: "LO-FI FM", query: "lofi", mode: "search" },
   { label: "PHONK FM", query: "phonk", mode: "search" },
   { label: "SYNTHWAVE", query: "synthwave", mode: "search" },
   { label: "8-BIT FM", query: "chiptune", mode: "search" },
   { label: "HIP-HOP", query: "hiphop", mode: "search" },
   { label: "JAZZ FM", query: "jazz", mode: "search" },
-  { label: "ROCK FM", query: "rock", mode: "search" },
 ];
 
 function formatTime(seconds) {

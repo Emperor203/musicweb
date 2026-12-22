@@ -395,6 +395,14 @@ const CURATED_RADIO_STATIONS = [
 
 async function queryRadio(query, mode, limit) {
   const raw = (query || "").trim().toLowerCase();
+  const isUzbek =
+    raw.includes("узб") ||
+    raw.includes("uzb") ||
+    raw.includes("ozbek") ||
+    raw.includes("o'zbek") ||
+    raw.includes("tashkent") ||
+    raw.includes("ташкент");
+
   const tagMap = {
     "русское": "russian",
     "русское радио": "russian",
@@ -413,19 +421,34 @@ async function queryRadio(query, mode, limit) {
   let apiStations = [];
   for (const base of RADIO_BASES) {
     try {
-      const searchUrl =
-        mode === "trending" || !mapped
-          ? `${base}/stations/search?tag=lofi&codec=MP3&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`
-          : `${base}/stations/search?name=${encodeURIComponent(mapped)}&codec=MP3&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`;
-      let items = await fetchJsonWithTimeout(searchUrl, {
-        headers: { "User-Agent": "ResonancePixelDeck/2.0" },
-      });
-      if (!Array.isArray(items) || items.length < 6) {
-        const tagUrl = `${base}/stations/search?tag=${encodeURIComponent(tag)}&codec=MP3&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`;
-        const byTag = await fetchJsonWithTimeout(tagUrl, {
+      let items = [];
+      if (isUzbek) {
+        const uzUrl = `${base}/stations/bycountrycodeexact/UZ?hidebroken=true&order=clickcount&reverse=true&limit=${limit}`;
+        items = await fetchJsonWithTimeout(uzUrl, {
           headers: { "User-Agent": "ResonancePixelDeck/2.0" },
         });
-        items = [...(Array.isArray(items) ? items : []), ...(Array.isArray(byTag) ? byTag : [])];
+        if (!Array.isArray(items) || items.length < 4) {
+          const uzTag = await fetchJsonWithTimeout(
+            `${base}/stations/search?tag=uzbek&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`,
+            { headers: { "User-Agent": "ResonancePixelDeck/2.0" } }
+          );
+          items = [...(Array.isArray(items) ? items : []), ...(Array.isArray(uzTag) ? uzTag : [])];
+        }
+      } else {
+        const searchUrl =
+          mode === "trending" || !mapped
+            ? `${base}/stations/search?tag=lofi&codec=MP3&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`
+            : `${base}/stations/search?name=${encodeURIComponent(mapped)}&codec=MP3&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`;
+        items = await fetchJsonWithTimeout(searchUrl, {
+          headers: { "User-Agent": "ResonancePixelDeck/2.0" },
+        });
+        if (!Array.isArray(items) || items.length < 6) {
+          const tagUrl = `${base}/stations/search?tag=${encodeURIComponent(tag)}&codec=MP3&hidebroken=true&order=clickcount&reverse=true&limit=${limit}`;
+          const byTag = await fetchJsonWithTimeout(tagUrl, {
+            headers: { "User-Agent": "ResonancePixelDeck/2.0" },
+          });
+          items = [...(Array.isArray(items) ? items : []), ...(Array.isArray(byTag) ? byTag : [])];
+        }
       }
       const seen = new Set();
       apiStations = items
