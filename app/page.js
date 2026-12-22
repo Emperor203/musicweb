@@ -609,6 +609,16 @@ export default function Home() {
   );
 
   const handleTrackEnded = useCallback(() => {
+    // Live radio streams should NEVER auto-jump to another station on stream hiccup
+    if (current?.isLive) {
+      if (audioRef.current) {
+        audioRef.current.load();
+        audioRef.current.play().catch(() => {
+          setIsPlaying(false);
+        });
+      }
+      return;
+    }
     if (repeatMode === "one") {
       if (current?.source === "youtube" && ytPlayerRef.current) {
         ytPlayerRef.current.seekTo?.(0, true);
