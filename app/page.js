@@ -98,7 +98,8 @@ export default function Home() {
   const [theme, setTheme] = useState("charcoal");
   const [ytApiKey, setYtApiKey] = useState("");
   const [ytKeyInput, setYtKeyInput] = useState("");
-  const [showYtKeyBox, setShowYtKeyBox] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [settingsSavedMsg, setSettingsSavedMsg] = useState("");
   const [viewMode, setViewMode] = useState("discover"); // discover | favorites
   const [deckTab, setDeckTab] = useState("disc"); // disc | lyrics
   const [pixelCover, setPixelCover] = useState(true);
@@ -172,17 +173,19 @@ export default function Home() {
     event.preventDefault();
     const cleaned = ytKeyInput.trim();
     setYtApiKey(cleaned);
-    setShowYtKeyBox(false);
     try {
       if (cleaned) {
         window.localStorage.setItem(YT_KEY_STORAGE, cleaned);
+        setSettingsSavedMsg("Ключ сохранён в браузере!");
       } else {
         window.localStorage.removeItem(YT_KEY_STORAGE);
+        setSettingsSavedMsg("Ключ удалён.");
       }
     } catch {
       // Ignore
     }
-    if (cleaned) {
+    setTimeout(() => setSettingsSavedMsg(""), 2500);
+    if (cleaned && source === "youtube") {
       fetchTracks({
         nextQuery: query,
         nextSource: "youtube",
@@ -773,11 +776,8 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Theme switcher (including original classic colors!) */}
+            {/* Theme switcher + dedicated Settings button */}
             <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-              <span className="mr-1 font-pixel text-[8px] text-[var(--ink-muted)]">
-                ТЕМА:
-              </span>
               {THEMES.map((item) => {
                 const active = theme === item.id;
                 return (
@@ -797,6 +797,13 @@ export default function Home() {
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => setShowSettings(true)}
+                className="pixel-btn pixel-btn-accent font-pixel ml-1 px-3 py-1.5 text-[9px]"
+              >
+                ⚙ НАСТРОЙКИ
+              </button>
             </div>
           </div>
         </header>
@@ -908,40 +915,17 @@ export default function Home() {
               </div>
             </div>
 
-            {/* YouTube Manual API Key Bar (stored locally in browser only) */}
-            {viewMode === "discover" && source === "youtube" && (
-              <div className="mt-3">
-                {!ytApiKey || showYtKeyBox ? (
-                  <form
-                    onSubmit={handleSaveYtKey}
-                    className="pixel-inset flex flex-col gap-2 p-3 sm:flex-row sm:items-center"
-                  >
-                    <input
-                      type="password"
-                      value={ytKeyInput}
-                      onChange={(e) => setYtKeyInput(e.target.value)}
-                      placeholder="Вставь свой YouTube API ключ (AIzaSy...)..."
-                      className="h-9 flex-1 border border-[var(--border-mid)] bg-[var(--bg-charcoal)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] outline-none focus:border-[var(--accent)]"
-                    />
-                    <button
-                      type="submit"
-                      className="pixel-btn pixel-btn-accent font-pixel h-9 px-3 text-[9px]"
-                    >
-                      СОХРАНИТЬ КЛЮЧ
-                    </button>
-                  </form>
-                ) : (
-                  <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)]">
-                    <span>YouTube API ключ сохранён локально в твоём браузере.</span>
-                    <button
-                      type="button"
-                      onClick={() => setShowYtKeyBox(true)}
-                      className="pixel-btn px-2 py-1 text-[9px] font-bold"
-                    >
-                      ИЗМЕНИТЬ КЛЮЧ
-                    </button>
-                  </div>
-                )}
+            {/* Quick hint on YouTube tab if key not set */}
+            {viewMode === "discover" && source === "youtube" && !ytApiKey && (
+              <div className="pixel-inset mt-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs text-[var(--ink-dim)]">
+                <span>Чтобы искать треки в YouTube, добавь свой API ключ в настройках.</span>
+                <button
+                  type="button"
+                  onClick={() => setShowSettings(true)}
+                  className="pixel-btn pixel-btn-accent font-pixel px-2.5 py-1 text-[9px]"
+                >
+                  ⚙ ВВЕСТИ КЛЮЧ
+                </button>
               </div>
             )}
 
@@ -1549,6 +1533,119 @@ export default function Home() {
           </aside>
         </main>
       </div>
+
+      {/* DEDICATED PIXEL SETTINGS MODAL */}
+      {showSettings && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          onClick={() => setShowSettings(false)}
+        >
+          <div
+            className="pixel-panel w-full max-w-lg p-5 sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b-2 border-[var(--border-mid)] pb-3">
+              <span className="font-pixel text-xs text-[var(--accent)]">
+                ⚙ НАСТРОЙКИ САЙТА
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowSettings(false)}
+                className="pixel-btn font-pixel px-2.5 py-1 text-[10px]"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-5">
+              {/* YouTube API Key Section */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="font-pixel text-[9px] text-[var(--ink)]">
+                    YOUTUBE API КЛЮЧ
+                  </label>
+                  <span
+                    className={`text-[10px] font-bold ${
+                      ytApiKey ? "text-[var(--led-live)]" : "text-[var(--ink-muted)]"
+                    }`}
+                  >
+                    {ytApiKey ? "● СОХРАНЁН" : "○ НЕ ЗАДАН"}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                  Хранится только локально в твоём браузере (никто другой его не видит).
+                </p>
+                <form onSubmit={handleSaveYtKey} className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="password"
+                    value={ytKeyInput}
+                    onChange={(e) => setYtKeyInput(e.target.value)}
+                    placeholder="Вставь ключ AIzaSy..."
+                    className="pixel-inset h-10 flex-1 px-3 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] outline-none focus:border-[var(--accent)]"
+                  />
+                  <button
+                    type="submit"
+                    className="pixel-btn pixel-btn-accent font-pixel h-10 px-4 text-[9px]"
+                  >
+                    СОХРАНИТЬ
+                  </button>
+                </form>
+                {settingsSavedMsg && (
+                  <p className="mt-1.5 text-xs font-bold text-[var(--led-live)]">
+                    {settingsSavedMsg}
+                  </p>
+                )}
+              </div>
+
+              {/* Theme Picker */}
+              <div className="border-t-2 border-[var(--border-mid)] pt-4">
+                <p className="font-pixel text-[9px] text-[var(--ink)]">
+                  ЦВЕТОВАЯ ТЕМА
+                </p>
+                <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {THEMES.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleThemeChange(item.id)}
+                      className={`pixel-btn px-2.5 py-2 text-[10px] font-bold ${
+                        theme === item.id ? "pixel-btn-active" : ""
+                      }`}
+                    >
+                      <span
+                        className="inline-block h-2.5 w-2.5 border border-[var(--border-dark)]"
+                        style={{ backgroundColor: item.swatch }}
+                      />
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Visual Options */}
+              <div className="flex items-center justify-between border-t-2 border-[var(--border-mid)] pt-4">
+                <div>
+                  <p className="font-pixel text-[9px] text-[var(--ink)]">
+                    ПИКСЕЛЬНЫЕ ОБЛОЖКИ (8-BIT ART)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                    Пиксельный рендер обложек на диске и в списке.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPixelCover((v) => !v)}
+                  className={`pixel-btn px-3 py-1.5 text-[10px] font-bold ${
+                    pixelCover ? "pixel-btn-active" : ""
+                  }`}
+                >
+                  {pixelCover ? "ON" : "OFF"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
