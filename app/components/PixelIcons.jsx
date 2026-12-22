@@ -1,39 +1,5 @@
 "use client";
 
-export function PixelLogoMark({ className = "h-10 w-10" }) {
-  // Crisp 12x12 monochrome + warm amber pixel-art emblem (zero rainbow)
-  return (
-    <svg
-      viewBox="0 0 12 12"
-      className={className}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-    >
-      <rect width="12" height="12" fill="#2c2521" />
-      {/* Pixelated arch / A silhouette in warm cream & amber */}
-      <rect x="5" y="1" width="2" height="1" fill="#e0963e" />
-      <rect x="4" y="2" width="1" height="1" fill="#f1e7da" />
-      <rect x="5" y="2" width="2" height="1" fill="#e0963e" />
-      <rect x="7" y="2" width="1" height="1" fill="#f1e7da" />
-      <rect x="3" y="3" width="6" height="1" fill="#f1e7da" />
-      <rect x="3" y="4" width="6" height="1" fill="#d9cbb8" />
-      <rect x="2" y="5" width="8" height="1" fill="#c7b8a5" />
-      <rect x="2" y="6" width="2" height="1" fill="#b5a798" />
-      <rect x="4" y="6" width="1" height="1" fill="#e0963e" />
-      <rect x="7" y="6" width="1" height="1" fill="#e0963e" />
-      <rect x="8" y="6" width="2" height="1" fill="#b5a798" />
-      <rect x="2" y="7" width="2" height="1" fill="#9e9082" />
-      <rect x="8" y="7" width="2" height="1" fill="#9e9082" />
-      <rect x="1" y="8" width="3" height="1" fill="#b5a798" />
-      <rect x="8" y="8" width="3" height="1" fill="#b5a798" />
-      <rect x="1" y="9" width="2" height="1" fill="#d9cbb8" />
-      <rect x="9" y="9" width="2" height="1" fill="#d9cbb8" />
-      <rect x="0" y="10" width="2" height="1" fill="#f1e7da" />
-      <rect x="10" y="10" width="2" height="1" fill="#f1e7da" />
-    </svg>
-  );
-}
-
 export function PixelPlayIcon({ className = "h-5 w-5" }) {
   return (
     <svg viewBox="0 0 12 12" className={className} shapeRendering="crispEdges" fill="currentColor">

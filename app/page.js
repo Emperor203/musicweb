@@ -5,7 +5,6 @@ import PixelEqualizer from "./components/PixelEqualizer";
 import {
   PixelDiscIcon,
   PixelHeartIcon,
-  PixelLogoMark,
   PixelLyricsIcon,
   PixelNextIcon,
   PixelPauseIcon,
@@ -456,9 +455,6 @@ export default function Home() {
         <header className="pixel-panel px-4 py-3 sm:px-5 sm:py-3.5">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex min-w-0 items-center gap-3.5">
-              <div className="pixel-inset shrink-0 p-1">
-                <PixelLogoMark className="h-9 w-9 sm:h-10 sm:w-10" />
-              </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-pixel text-[9px] text-[#e0963e] sm:text-[10px]">
@@ -838,7 +834,7 @@ export default function Home() {
                               />
                             ) : (
                               <div className="flex h-full w-full flex-col items-center justify-center bg-[#28221e] text-[#9e9082]">
-                                <PixelLogoMark className="h-12 w-12" />
+                                <PixelDiscIcon className="h-10 w-10" />
                                 <span className="font-pixel mt-1 text-[8px]">
                                   RESONANCE
                                 </span>
